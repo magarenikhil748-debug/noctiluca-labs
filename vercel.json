@@ -1,1 +1,4 @@
-{ "redirects": [{ "source": "/", "destination": "/hero.html", "permanent": false }] }
+{
+  "framework": null,
+  "redirects": [{ "source": "/", "destination": "/hero.html", "permanent": false }]
+}
