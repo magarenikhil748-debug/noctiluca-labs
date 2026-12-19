@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Noctiluca Labs — Your business, running without you chasing it</title>
+  <meta name="description" content="Noctiluca Labs puts businesses online and automates routine work — websites, CRMs, and workflows that respond on their own." />
+  <meta name="theme-color" content="#020812" />
+
+  <!-- Editorial font pairing with clean system fallbacks for offline viewing -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Quiet persistent header -->
+  <header class="site-header" aria-label="Primary navigation">
+    <a class="brand" href="#top" aria-label="Noctiluca Labs home">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">Noctiluca Labs</span>
+    </a>
+
+    <nav class="header-nav" aria-label="Quick links">
+      <a class="nav-link" href="#work">Skip to Work</a>
+      <a class="nav-link nav-link--contact" href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- ============================================================
+         SCENE 01 — HERO (Pinned ~2.5 viewport heights of scroll travel)
+         0–20% cliff surf wakes · 20–60% noisy wave reveal
+         60–80% full bloom + payoff · 80–100% dive into abyss
+         ============================================================ -->
+    <section class="hero-scroll" id="hero" aria-label="Noctiluca Labs opening scene">
+      <div class="hero-stage">
+        <!-- Static fallback images (active if WebGL unavailable or JS disabled) -->
+        <div class="hero-fallback" aria-hidden="true">
+          <img class="fallback-img fallback-img--dark" src="./assets/ocean-dark.jpg" alt="" />
+          <img class="fallback-img fallback-img--glow" src="./assets/ocean-glow.jpg" alt="" />
+        </div>
+
+        <!-- Primary WebGL dual-frame bioluminescent reveal shader -->
+        <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
+
+        <!-- Interactive plankton spark & wake particle overlay -->
+        <canvas class="hero-particles" id="hero-particles" aria-hidden="true"></canvas>
+
+        <!-- Subtle sky legibility scrim (never looks like a gradient blob) -->
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <!-- Beat 0–1: Opening headline (clean empty sky on left) -->
+        <div class="hero-copy hero-copy--opening" id="copy-opening">
+          <p class="eyebrow">Digital systems &amp; automation</p>
+          <h1 class="display-title">
+            Some businesses sleep.<br />
+            Yours can <em class="serif-accent">glow.</em>
+          </h1>
+          <p class="opening-sub">
+            Move across the waves or scroll to bring in the glowing tide.
+          </p>
+        </div>
+
+        <!-- Beat 3: Payoff headline at full bloom -->
+        <div class="hero-copy hero-copy--payoff" id="copy-payoff">
+          <p class="eyebrow">Noctiluca Labs</p>
+          <h2 class="display-title display-title--payoff">
+            Your business, running<br />
+            without you chasing it.
+          </h2>
+          <p class="payoff-sub">
+            Websites, CRMs, and automations that respond while you work.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#contact">
+              <span class="btn-dot" aria-hidden="true"></span>
+              <span>Book a free call</span>
+            </a>
+            <a class="btn-text" href="#work">See our work</a>
+          </div>
+        </div>
+
+        <!-- Opening scroll cue -->
+        <div class="scroll-cue" id="scroll-cue" aria-hidden="true">
+          <span class="scroll-cue__line"></span>
+          <span class="scroll-cue__label">Scroll to wake the sea</span>
+        </div>
+
+        <!-- Beat 4 subtle dive label fading into Scene 02 -->
+        <div class="dive-label" id="dive-label" aria-hidden="true">
+          <span class="mono-meta">Descending below the surface</span>
+        </div>
+
+        <!-- Minimal editorial depth scrubber rail (desktop) -->
+        <nav class="depth-rail" aria-label="Hero sequence progress">
+          <div class="depth-rail__track" aria-hidden="true">
+            <span class="depth-rail__fill" id="rail-fill"></span>
+          </div>
+          <button type="button" class="depth-stop" data-target="0.00" aria-label="Jump to Night waves">
+            <span class="depth-stop__label">Night</span>
+            <span class="depth-stop__dot"></span>
+          </button>
+          <button type="button" class="depth-stop" data-target="0.36" aria-label="Jump to Surge">
+            <span class="depth-stop__label">Surge</span>
+            <span class="depth-stop__dot"></span>
+          </button>
+          <button type="button" class="depth-stop" data-target="0.70" aria-label="Jump to Bloom">
+            <span class="depth-stop__label">Bloom</span>
+            <span class="depth-stop__dot"></span>
+          </button>
+          <button type="button" class="depth-stop" data-target="0.96" aria-label="Jump to Dive">
+            <span class="depth-stop__label">Dive</span>
+            <span class="depth-stop__dot"></span>
+          </button>
+        </nav>
+
+        <!-- Fine mobile framing note only visible when reviewing -->
+        <div class="hero-status" id="hero-status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SEAMLESS ABYSSAL HANDOFF — SCENE 02 PREVIEW SEAM
+         Body sections 2–8 will replace these quiet prototype stubs next.
+         ============================================================ -->
+    <section class="abyss-seam" id="problems" aria-labelledby="problems-heading">
+      <div class="abyss-inner">
+        <p class="eyebrow">Scene 02 · The Drift</p>
+        <h2 class="seam-heading" id="problems-heading">
+          Hero prototype complete.<br />
+          Below the surface comes next.
+        </h2>
+        <p class="seam-copy">
+          Once you’ve tested the scroll reveal, water drift, and spark wake on desktop and phone,
+          we’ll build the Noctiluca cell motif and the remaining seven scenes straight out of this abyss.
+        </p>
+
+        <ol class="story-roadmap" aria-label="Planned scenes after the hero">
+          <li>
+            <span class="story-idx">02</span>
+            <div>
+              <strong>The Drift — Problems</strong>
+              <span>Missed enquiries, manual follow-ups, paper orders, no online presence.</span>
+            </div>
+          </li>
+          <li>
+            <span class="story-idx">03</span>
+            <div>
+              <strong>First Light — Services</strong>
+              <span>Get seen · Get organised · Get automated — three Noctiluca cells.</span>
+            </div>
+          </li>
+          <li id="work">
+            <span class="story-idx">04</span>
+            <div>
+              <strong>Landmarks — Work</strong>
+              <span>Cells open like lenses for Tavero, Lumina, and Cozy Moments (honest labels).</span>
+            </div>
+          </li>
+          <li>
+            <span class="story-idx">05</span>
+            <div>
+              <strong>The Current — Automation Demo</strong>
+              <span>Interactive enquiry → instant reply → CRM entry → reminder light pulse.</span>
+            </div>
+          </li>
+          <li>
+            <span class="story-idx">06</span>
+            <div>
+              <strong>The Route — Process</strong>
+              <span>Understand · Plan · Build · Hand over and support.</span>
+            </div>
+          </li>
+          <li>
+            <span class="story-idx">07</span>
+            <div>
+              <strong>The Maker — Why Us</strong>
+              <span>One calm cell beside a direct founder note.</span>
+            </div>
+          </li>
+          <li id="contact">
+            <span class="story-idx">08</span>
+            <div>
+              <strong>Surface — Reach Out at Dawn</strong>
+              <span>Merged FAQ &amp; contact form + WhatsApp + your three universal commitments.</span>
+            </div>
+          </li>
+        </ol>
+
+        <div class="seam-actions">
+          <a class="btn-primary" href="#top">
+            <span class="btn-dot" aria-hidden="true"></span>
+            <span>Back to top</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

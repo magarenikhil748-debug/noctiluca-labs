@@ -1,0 +1,398 @@
+/* ============================================================
+   Noctiluca Labs — Five Simple 3D Storytelling Hero Versions
+   Zero SaaS chrome. Zero pills. Zero eyebrows. Zero tweak UI.
+   ============================================================ */
+
+:root {
+  --abyss: #020812;
+  --ink: #eef4f9;
+  --ink-soft: rgba(218, 232, 244, 0.76);
+  --gutter: clamp(1.5rem, 5vw, 5.2rem);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: rgba(70, 216, 255, 0.24);
+  color: #ffffff;
+}
+
+html {
+  background: var(--abyss);
+  color: var(--ink);
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(145, 186, 214, 0.26) var(--abyss);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background: var(--abyss);
+  overflow-x: clip;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------
+   Whisper-quiet top chrome (just brand + 1 2 3 4 5 switcher)
+   ------------------------------------------------------------ */
+.st-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(1.2rem, env(safe-area-inset-top)) var(--gutter) 1rem;
+  pointer-events: none;
+}
+
+.st-header a {
+  pointer-events: auto;
+}
+
+.st-brand {
+  font-family: 'Schibsted Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.86rem;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  color: rgba(238, 244, 249, 0.86);
+  text-shadow: 0 1px 12px rgba(2, 8, 18, 0.7);
+}
+
+.st-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.st-num {
+  position: relative;
+  font-family: 'Schibsted Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.84rem;
+  font-weight: 400;
+  color: rgba(214, 230, 242, 0.48);
+  padding: 0.2rem 0.15rem;
+  border-bottom: 1px solid transparent;
+  transition: color 220ms ease, border-color 220ms ease;
+  text-shadow: 0 1px 10px rgba(2, 8, 18, 0.8);
+}
+
+.st-num:hover,
+.st-num:focus-visible {
+  color: #eef5fa;
+  outline: none;
+}
+
+.st-num.is-active {
+  color: #f4f9fc;
+  border-bottom-color: rgba(238, 245, 250, 0.85);
+}
+
+/* ------------------------------------------------------------
+   4-Scene Live 3D Ocean Track
+   ------------------------------------------------------------ */
+.st-track {
+  position: relative;
+  height: 420vh;
+  background: var(--abyss);
+}
+
+.st-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 520px;
+  width: 100%;
+  overflow: hidden;
+  background: var(--abyss);
+  touch-action: pan-y;
+}
+
+.st-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.st-fb-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 44%;
+}
+
+.st-fb-glow {
+  opacity: 0;
+}
+
+.st-canvas,
+.st-particles {
+  position: absolute;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  display: block;
+}
+
+.st-canvas { z-index: 1; background: #020812; }
+.st-particles { z-index: 2; pointer-events: none; }
+
+.st-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(2, 8, 18, 0.36) 0%, rgba(2, 8, 18, 0.06) 44%, rgba(2, 8, 18, 0.56) 100%);
+}
+
+/* ------------------------------------------------------------
+   Scenes container (all 4 overlap cleanly, fading gently with flow)
+   ------------------------------------------------------------ */
+.st-scenes {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.st-scene {
+  position: absolute;
+  opacity: 0;
+  will-change: opacity, transform;
+  max-width: min(36rem, calc(100vw - var(--gutter) * 2));
+}
+
+.st-line {
+  margin: 0;
+  color: var(--ink);
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgba(2, 8, 18, 0.62);
+}
+
+.st-note {
+  margin: 0.9rem 0 0;
+  color: var(--ink-soft);
+  text-shadow: 0 2px 16px rgba(2, 8, 18, 0.68);
+}
+
+.st-note:empty {
+  display: none;
+}
+
+.st-end-link {
+  display: inline-block;
+  margin-top: 1.5rem;
+  font-size: 0.96rem;
+  color: #f0f6fa;
+  border-bottom: 1px solid rgba(232, 244, 252, 0.56);
+  padding-bottom: 4px;
+  pointer-events: auto;
+  transition: border-color 200ms ease, color 200ms ease;
+  text-shadow: 0 1px 12px rgba(2, 8, 18, 0.72);
+}
+
+.st-end-link:hover,
+.st-end-link:focus-visible {
+  color: #d9f6ff;
+  border-color: #7ee3ff;
+  outline: none;
+}
+
+/* ------------------------------------------------------------
+   5 DISTINCT SIMPLE TYPEFACES
+   ------------------------------------------------------------ */
+.story-font-gelasio .st-line {
+  font-family: 'Gelasio', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.9rem, 3.6vw, 3.15rem);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+}
+.story-font-gelasio .st-note,
+.story-font-gelasio .st-end-link {
+  font-family: 'Gelasio', Georgia, serif;
+  font-size: clamp(0.95rem, 1.25vw, 1.08rem);
+  line-height: 1.6;
+}
+
+.story-font-epilogue .st-line {
+  font-family: 'Epilogue', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 300;
+  font-size: clamp(1.85rem, 3.3vw, 2.95rem);
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+}
+.story-font-epilogue .st-note,
+.story-font-epilogue .st-end-link {
+  font-family: 'Epilogue', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 300;
+  font-size: clamp(0.94rem, 1.2vw, 1.05rem);
+  line-height: 1.6;
+}
+
+.story-font-jost .st-line {
+  font-family: 'Jost', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 300;
+  font-size: clamp(1.55rem, 2.4vw, 2.25rem);
+  line-height: 1.28;
+  letter-spacing: 0.005em;
+}
+.story-font-jost .st-note,
+.story-font-jost .st-end-link {
+  font-family: 'Jost', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 300;
+  font-size: clamp(0.94rem, 1.15vw, 1.04rem);
+  line-height: 1.55;
+}
+
+.story-font-baskerville .st-line {
+  font-family: 'Libre Baskerville', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.65rem, 2.85vw, 2.55rem);
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+}
+.story-font-baskerville .st-note,
+.story-font-baskerville .st-end-link {
+  font-family: 'Libre Baskerville', Georgia, serif;
+  font-size: clamp(0.9rem, 1.1vw, 1rem);
+  line-height: 1.65;
+}
+
+.story-font-schibsted .st-line {
+  font-family: 'Schibsted Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(1.95rem, 3.6vw, 3.2rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+.story-font-schibsted .st-note,
+.story-font-schibsted .st-end-link {
+  font-family: 'Schibsted Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: clamp(0.95rem, 1.2vw, 1.08rem);
+  line-height: 1.55;
+}
+
+/* ------------------------------------------------------------
+   5 DISTINCT STORY PLACEMENT RHYTHMS
+   ------------------------------------------------------------ */
+
+/* 1 — Quiet Horizon: calm upper-left sky breathing cleanly above horizon */
+.layout-horizon-left .st-scene {
+  left: var(--gutter);
+  top: clamp(5.5rem, 16svh, 11rem);
+  text-align: left;
+}
+
+/* 2 — Open Letter: quiet low-left narrative column drifting alongside low wave camera */
+.layout-low-column .st-scene {
+  left: var(--gutter);
+  bottom: clamp(4.5rem, 14svh, 8.5rem);
+  max-width: min(32rem, calc(100vw - var(--gutter) * 2));
+  text-align: left;
+}
+
+/* 3 — Wide Screen: centered cinema-subtitle band floating near lower horizon */
+.layout-cinema-subtitle .st-scene {
+  left: 50%;
+  bottom: clamp(3.6rem, 10svh, 5.8rem);
+  width: min(90vw, 44rem);
+  max-width: min(44rem, 90vw);
+  text-align: center;
+  transform: translate3d(-50%, 0, 0);
+}
+
+.layout-cinema-subtitle .st-line {
+  text-shadow: 0 2px 26px rgba(2, 8, 18, 0.92), 0 1px 6px rgba(2, 8, 18, 0.82);
+}
+
+/* 4 — Monograph: pure still centered calm in open sky */
+.layout-centered-calm .st-scene {
+  left: 50%;
+  top: clamp(6rem, 21svh, 13rem);
+  width: min(88vw, 38rem);
+  max-width: min(38rem, 88vw);
+  text-align: center;
+  transform: translate3d(-50%, 0, 0);
+}
+
+/* 5 — North Wind: quiet mid-left anchor opposite the surging cliff */
+.layout-quiet-lower .st-scene {
+  left: var(--gutter);
+  top: 46%;
+  max-width: min(34rem, calc(100vw - var(--gutter) * 2));
+  text-align: left;
+}
+
+/* Mobile adjustments */
+@media (max-width: 767px) {
+  .st-track {
+    height: 380vh;
+  }
+
+  .st-scene {
+    max-width: calc(100vw - var(--gutter) * 2);
+  }
+
+  .layout-quiet-lower .st-scene {
+    top: 38%;
+  }
+
+  .layout-centered-calm .st-scene {
+    top: 24%;
+  }
+
+  .layout-horizon-left .st-scene {
+    top: 18%;
+  }
+
+  .st-scrim {
+    background:
+      linear-gradient(180deg, rgba(2, 8, 18, 0.44) 0%, rgba(2, 8, 18, 0.14) 50%, rgba(2, 8, 18, 0.42) 100%);
+  }
+}
+
+/* Reduced motion: static calm glowing ocean, final plain message visible */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .st-track {
+    height: 100svh;
+  }
+
+  .st-stage {
+    position: relative;
+  }
+
+  .st-fb-glow {
+    opacity: 1;
+  }
+
+  #scene-0, #scene-1, #scene-3 {
+    display: none;
+  }
+
+  #scene-2 {
+    opacity: 1 !important;
+  }
+}
+
+body.no-webgl .st-canvas,
+body.no-webgl .st-particles {
+  display: none;
+}

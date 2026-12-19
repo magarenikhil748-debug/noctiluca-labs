@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Noctiluca Labs — Compare 5 Hero Directions</title>
+  <meta name="description" content="Side-by-side comparison and live tweak studio for five Noctiluca Labs hero typography, placement, transition, and vocabulary directions." />
+  <meta name="theme-color" content="#030912" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500&family=Baskervville:ital@0;1&family=Big+Shoulders+Display:wght@500;600;700;800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400&family=Chivo+Mono:wght@400;500&family=Golos+Text:wght@400;500&family=Hanken+Grotesk:wght@300;400;500&family=Manrope:wght@300;400;500&family=Source+Sans+3:wght@300;400;500&family=Tenor+Sans&family=Unbounded:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/compare.css" />
+  <link rel="stylesheet" href="./css/tweak-panel.css" />
+</head>
+<body>
+  <header class="cmp-bar" aria-label="Comparison controls">
+    <div class="cmp-bar__left">
+      <a class="cmp-brand" href="/compare">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <circle cx="6" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.35" opacity="0.88" />
+          <circle cx="6" cy="6" r="1.6" fill="#46d8ff" />
+        </svg>
+        <span>Noctiluca Labs</span>
+      </a>
+      <a class="cmp-nav-link" href="/">Current 3D</a>
+      <a class="cmp-nav-link" href="/v2">Live V2</a>
+    </div>
+
+    <div class="cmp-scrubber" aria-label="Synchronized scroll preview">
+      <button type="button" class="cmp-play-btn" id="play-toggle" aria-label="Play tide preview">
+        <svg id="play-icon" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+          <path d="M3 1.8L10 6 3 10.2V1.8z"/>
+        </svg>
+      </button>
+      <label class="cmp-scrub-label" for="tide-slider">Tide</label>
+      <input type="range" id="tide-slider" class="cmp-slider" min="0" max="100" step="1" value="0" />
+      <span class="cmp-pct" id="tide-pct">0%</span>
+    </div>
+
+    <div class="cmp-bar__right">
+      <div class="cmp-seg" role="group" aria-label="Layout view">
+        <button type="button" class="cmp-seg-btn is-active" data-view="grid">Grid</button>
+        <button type="button" class="cmp-seg-btn" data-view="strip">5 Across</button>
+        <button type="button" class="cmp-seg-btn" data-view="focus">Focus</button>
+      </div>
+
+      <div class="cmp-seg" role="group" aria-label="Viewport frame">
+        <button type="button" class="cmp-seg-btn is-active" data-frame="desktop">Desktop</button>
+        <button type="button" class="cmp-seg-btn" data-frame="mobile">Phone</button>
+      </div>
+
+      <button type="button" class="cmp-tweak-btn" id="open-tweak" aria-expanded="false">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+          <path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>
+          <circle cx="5.5" cy="4" r="1.5" fill="#040d18"/>
+          <circle cx="10.5" cy="8" r="1.5" fill="#040d18"/>
+          <circle cx="6.5" cy="12" r="1.5" fill="#040d18"/>
+        </svg>
+        <span>Tweak</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="cmp-main">
+    <section class="cmp-intro">
+      <h1 class="cmp-heading">Five hero directions, same two ocean frames.</h1>
+      <p class="cmp-sub">
+        Scrub <strong>Tide</strong> (or press Play) to watch all five evolve from dark water to glowing sea together.
+        Select any version to tweak its copy, typography, placement, transition, or water glow — every edit saves locally and carries into <strong>Live WebGL</strong>.
+      </p>
+    </section>
+
+    <section class="cmp-stage-wrap" id="cards-wrap" data-view="grid" data-frame="desktop" aria-label="Hero versions">
+      <div class="cmp-cards" id="cards-grid"></div>
+    </section>
+
+    <section class="cmp-table-section" aria-labelledby="matrix-title">
+      <h2 class="cmp-matrix-title" id="matrix-title">Typography, placement &amp; vocabulary comparison</h2>
+      <div class="cmp-table-scroll">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Version</th>
+              <th>Typography</th>
+              <th>Placement</th>
+              <th>Transition</th>
+              <th>Opening line</th>
+              <th>Payoff line &amp; CTA</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="tweak-mount"></div>
+
+  <script type="module" src="./js/compare-main.js"></script>
+</body>
+</html>

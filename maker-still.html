@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Noctiluca Labs — Scene 7 Lightkeeper Stills</title>
+  <meta name="theme-color" content="#020812" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gelasio:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/hero.css" />
+  <link rel="stylesheet" href="./css/maker-still.css" />
+</head>
+<body class="maker-still-body" data-variant="1">
+  <header class="hr-header is-submerged" aria-label="Primary navigation">
+    <a class="hr-brand" href="/">Noctiluca Labs</a>
+    <nav class="hr-nav" aria-label="Site sections">
+      <a class="hr-nav-link" href="/#work">Work</a>
+      <a class="hr-nav-link" href="/#contact">Book a free call</a>
+    </nav>
+  </header>
+
+  <main class="maker-still-main">
+    <section class="s7-still-stage" aria-labelledby="s7-heading">
+      <div class="s7-still-figure-space" aria-hidden="true">
+        <div class="s7-art-sun" id="s7-art-sun"></div>
+        <img
+          class="s7-art-img"
+          id="s7-art-img"
+          src="./assets/lightkeeper-v1.jpg"
+          alt=""
+          decoding="async"
+        />
+      </div>
+
+      <div class="s7-still-copy">
+        <p class="s7-label">The maker</p>
+        <h1 class="hr-line s7-heading" id="s7-heading">You talk to the person <em class="hr-glow-word">building it.</em></h1>
+        <p class="s7-note">I’m Nikhil, founder of Noctiluca Labs. No sales layer and no handoffs. You explain your problem once, to the person who’ll solve it.</p>
+        <p class="s7-signature">
+          <span class="s7-sig-name">Nikhil</span>
+          <span class="s7-sig-role">Founder, Noctiluca Labs</span>
+        </p>
+        <ul class="s7-commitments" aria-label="Commitments">
+          <li><span class="s7-dot" aria-hidden="true"></span><span>The first call is free.</span></li>
+          <li><span class="s7-dot" aria-hidden="true"></span><span>A written scope and quote before any work starts.</span></li>
+          <li><span class="s7-dot" aria-hidden="true"></span><span>A reply within one working day.</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <nav class="s7-still-switch" aria-label="Compare Lightkeeper stills">
+    <a href="/maker-still?v=1" data-v="1">1 · Ethereal Current</a>
+    <a href="/maker-still?v=2" data-v="2">2 · Sculpted Stardust</a>
+  </nav>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const v = params.get('v') === '2' ? '2' : '1';
+    const img = document.getElementById('s7-art-img');
+    const body = document.body;
+    const links = document.querySelectorAll('.s7-still-switch a');
+
+    function apply(ver) {
+      body.dataset.variant = ver;
+      img.src = ver === '2' ? './assets/lightkeeper-v2.jpg' : './assets/lightkeeper-v1.jpg';
+      links.forEach((a) => a.classList.toggle('is-active', a.dataset.v === ver));
+    }
+
+    apply(v);
+
+    links.forEach((a) => {
+      a.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        const next = a.dataset.v;
+        apply(next);
+        window.history.replaceState({}, '', `/maker-still?v=${next}`);
+      });
+    });
+  </script>
+</body>
+</html>

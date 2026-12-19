@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Noctiluca Labs — Typography 1 (Gelasio)</title>
+  <meta name="description" content="Noctiluca Labs — your business, running without you chasing it." />
+  <meta name="theme-color" content="#020812" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Besley:wght@400;500&family=Gelasio:ital,wght@0,400;1,400&family=Petrona:wght@300;400&family=Readex+Pro:wght@300;400&family=Spectral:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/type.css" />
+</head>
+<body>
+  <!-- Whisper-quiet chrome: brand + 1 2 3 4 5 typography switcher (everything else identical to S1) -->
+  <header class="tp-header" aria-label="Primary navigation">
+    <a class="tp-brand" href="/t1" id="tp-brand">Noctiluca Labs</a>
+
+    <nav class="tp-switch" aria-label="Switch typography">
+      <a class="tp-num" data-type="1" href="/t1" aria-label="Typography 1: Gelasio">1</a>
+      <a class="tp-num" data-type="2" href="/t2" aria-label="Typography 2: Spectral">2</a>
+      <a class="tp-num" data-type="3" href="/t3" aria-label="Typography 3: Besley">3</a>
+      <a class="tp-num" data-type="4" href="/t4" aria-label="Typography 4: Readex Pro">4</a>
+      <a class="tp-num" data-type="5" href="/t5" aria-label="Typography 5: Petrona">5</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="tp-track" id="tp-track" aria-label="Noctiluca Labs hero">
+      <div class="tp-stage" id="tp-stage">
+        <!-- Fallback for reduced motion or no-WebGL -->
+        <div class="tp-fallback" aria-hidden="true">
+          <img class="tp-fb-img tp-fb-dark" src="./assets/ocean-dark.jpg" alt="" />
+          <img class="tp-fb-img tp-fb-glow" id="tp-fb-glow" src="./assets/ocean-glow.jpg" alt="" />
+        </div>
+
+        <!-- Exact S1 live 3D WebGL Ocean + Cliff + Sky -->
+        <canvas class="tp-canvas" id="tp-canvas" aria-hidden="true"></canvas>
+
+        <!-- Exact S1 3D projected crest spray & underwater plankton -->
+        <canvas class="tp-particles" id="tp-particles" aria-hidden="true"></canvas>
+
+        <!-- Soft atmospheric legibility scrim -->
+        <div class="tp-scrim" aria-hidden="true"></div>
+
+        <!-- Exact planned Noctiluca Labs hero text across the 4 S1 scroll scenes -->
+        <div class="tp-scenes">
+          <div class="tp-scene" id="scene-0">
+            <h1 class="tp-line">Some businesses sleep. Yours can glow.</h1>
+            <p class="tp-note">Scroll to wake the sea.</p>
+          </div>
+          <div class="tp-scene" id="scene-1">
+            <h2 class="tp-line">Your business, running without you chasing it.</h2>
+            <p class="tp-note">Branding, websites, CRMs, and automations that respond while you work.</p>
+          </div>
+          <div class="tp-scene" id="scene-2">
+            <h2 class="tp-line">Get seen. Get organised. Get automated.</h2>
+            <p class="tp-note">One calm digital system built around your business.</p>
+          </div>
+          <div class="tp-scene" id="scene-3">
+            <h2 class="tp-line">Tell us what’s eating your time.</h2>
+            <p class="tp-note">Free first conversation. Written scope and quote before any work starts.</p>
+            <a class="tp-link" href="#tp-track">Book a free call</a>
+          </div>
+        </div>
+
+        <!-- Bare typeface name bottom-left so you know which voice you're feeling -->
+        <div class="tp-caption" id="tp-caption" aria-hidden="true">Gelasio</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/type-main.js"></script>
+</body>
+</html>

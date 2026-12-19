@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Noctiluca Labs</title>
+  <meta name="description" content="Noctiluca Labs — branding, websites, CRMs, and automation." />
+  <meta name="theme-color" content="#020812" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@300;400&family=Gelasio:ital,wght@0,400;1,400&family=Jost:wght@300;400&family=Libre+Baskerville:ital,wght@0,400;1,400&family=Schibsted+Grotesk:wght@400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/stories.css" />
+</head>
+<body>
+  <!-- Whisper-quiet navigation: wordmark + 1 2 3 4 5 switcher (no tweak UI, no SaaS chrome) -->
+  <header class="st-header" aria-label="Story navigation">
+    <a class="st-brand" href="/s1">Noctiluca Labs</a>
+
+    <nav class="st-switch" aria-label="Switch between five hero versions">
+      <a class="st-num" data-story="1" href="/s1" aria-label="Version 1: Quiet Horizon">1</a>
+      <a class="st-num" data-story="2" href="/s2" aria-label="Version 2: Open Letter">2</a>
+      <a class="st-num" data-story="3" href="/s3" aria-label="Version 3: Wide Screen">3</a>
+      <a class="st-num" data-story="4" href="/s4" aria-label="Version 4: Monograph">4</a>
+      <a class="st-num" data-story="5" href="/s5" aria-label="Version 5: North Wind">5</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="st-track" id="st-track" aria-label="Noctiluca Labs story">
+      <div class="st-stage" id="st-stage">
+        <!-- Fallback static frame for reduced motion or no-WebGL -->
+        <div class="st-fallback" aria-hidden="true">
+          <img class="st-fb-img st-fb-dark" src="./assets/ocean-dark.jpg" alt="" />
+          <img class="st-fb-img st-fb-glow" id="st-fb-glow" src="./assets/ocean-glow.jpg" alt="" />
+        </div>
+
+        <!-- Live real-time 3D WebGL Ocean + Cliff + Sky -->
+        <canvas class="st-canvas" id="st-canvas" aria-hidden="true"></canvas>
+
+        <!-- 3D projected crest spray & underwater plankton -->
+        <canvas class="st-particles" id="st-particles" aria-hidden="true"></canvas>
+
+        <!-- Soft atmospheric legibility whisper -->
+        <div class="st-scrim" aria-hidden="true"></div>
+
+        <!-- Four calm sequential story scenes -->
+        <div class="st-scenes" id="st-scenes">
+          <div class="st-scene" id="scene-0">
+            <h1 class="st-line" id="scene-0-text"></h1>
+            <p class="st-note" id="scene-0-sub"></p>
+          </div>
+          <div class="st-scene" id="scene-1">
+            <h2 class="st-line" id="scene-1-text"></h2>
+            <p class="st-note" id="scene-1-sub"></p>
+          </div>
+          <div class="st-scene" id="scene-2">
+            <h2 class="st-line" id="scene-2-text"></h2>
+            <p class="st-note" id="scene-2-sub"></p>
+          </div>
+          <div class="st-scene" id="scene-3">
+            <h2 class="st-line" id="scene-3-text"></h2>
+            <p class="st-note" id="scene-3-sub"></p>
+            <a class="st-end-link" id="scene-3-link" href="#st-track"></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/stories-main.js"></script>
+</body>
+</html>

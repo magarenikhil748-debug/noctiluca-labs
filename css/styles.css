@@ -1,0 +1,655 @@
+/* ============================================================
+   Noctiluca Labs — Hero Scroll Prototype Design System
+   Palette rule: deep blue-black ocean, soft white text,
+   one bioluminescent blue-cyan glow (warm dawn reserved for end).
+   No glowing card borders. No gradient blobs.
+   ============================================================ */
+
+:root {
+  --abyss: #020812;
+  --deep: #040c18;
+  --ink: #eef4f8;
+  --ink-soft: rgba(215, 229, 240, 0.78);
+  --ink-muted: rgba(169, 194, 214, 0.56);
+  --glow: #46d8ff;
+  --glow-soft: rgba(70, 216, 255, 0.32);
+  --hairline: rgba(206, 228, 244, 0.16);
+  --hairline-strong: rgba(206, 228, 244, 0.30);
+
+  --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --gutter: clamp(1.25rem, 4.5vw, 4.5rem);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--abyss);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background-color: var(--abyss);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Quiet persistent header — soft top gradient appears only once scrolled past hero */
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(1.1rem, env(safe-area-inset-top)) var(--gutter) 1.35rem;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(2, 8, 18, 0) 0%, rgba(2, 8, 18, 0) 100%);
+  transition: background 280ms ease;
+}
+
+.site-header.is-scrolled {
+  background: linear-gradient(180deg, rgba(2, 8, 18, 0.92) 0%, rgba(2, 8, 18, 0.68) 65%, rgba(2, 8, 18, 0) 100%);
+}
+
+.site-header a {
+  pointer-events: auto;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: rgba(235, 244, 250, 0.88);
+  transition: opacity 220ms ease;
+}
+
+.brand:hover {
+  opacity: 0.78;
+}
+
+.brand-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 10px rgba(70, 216, 255, 0.65);
+}
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2.5vw, 2rem);
+}
+
+.nav-link {
+  font-size: 0.76rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  transition: color 200ms ease;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible {
+  color: var(--ink);
+  outline: none;
+}
+
+.nav-link--contact {
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--hairline-strong);
+  color: var(--ink);
+}
+
+.nav-link--contact:hover {
+  border-color: var(--glow);
+}
+
+/* ------------------------------------------------------------
+   Hero Scroll Track (~2.5 viewport heights of pinned travel)
+   ------------------------------------------------------------ */
+.hero-scroll {
+  position: relative;
+  height: 350vh;
+  background-color: var(--abyss);
+}
+
+.hero-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 540px;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--abyss);
+  touch-action: pan-y; /* never blocks vertical phone scrolling */
+  cursor: crosshair;
+}
+
+/* Static image fallback (shown when WebGL unavailable or reduced motion w/o WebGL) */
+.hero-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.fallback-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 44%;
+}
+
+.fallback-img--glow {
+  opacity: 0;
+  will-change: opacity;
+}
+
+.hero-canvas,
+.hero-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hero-canvas {
+  z-index: 1;
+}
+
+.hero-particles {
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Subtle atmospheric edge vignette behind upper-left sky copy */
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(2, 8, 18, 0.34) 0%, rgba(2, 8, 18, 0.08) 38%, rgba(2, 8, 18, 0) 60%),
+    linear-gradient(90deg, rgba(2, 8, 18, 0.30) 0%, rgba(2, 8, 18, 0) 58%);
+}
+
+/* ------------------------------------------------------------
+   Hero Typography — strictly anchored in open left sky
+   ------------------------------------------------------------ */
+.hero-copy {
+  position: absolute;
+  top: clamp(4.75rem, 11svh, 8.2rem);
+  left: var(--gutter);
+  max-width: min(56rem, calc(100vw - var(--gutter) * 2));
+  z-index: 10;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.hero-copy--payoff {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+
+.hero-copy--payoff a,
+.hero-copy--payoff button {
+  pointer-events: auto;
+}
+
+.eyebrow {
+  margin: 0 0 1.05rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(186, 218, 238, 0.72);
+}
+
+.display-title {
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(2.15rem, 4.35vw, 4.1rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-shadow: 0 2px 24px rgba(2, 8, 18, 0.48);
+}
+
+.display-title--payoff {
+  font-size: clamp(1.95rem, 3.85vw, 3.55rem);
+  line-height: 1.07;
+  max-width: 19ch;
+}
+
+.serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.12em;
+  letter-spacing: -0.01em;
+  color: #dff7ff;
+  padding-right: 0.04em;
+}
+
+.opening-sub,
+.payoff-sub {
+  margin: 1.15rem 0 0;
+  font-size: clamp(0.95rem, 1.25vw, 1.08rem);
+  font-weight: 300;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  max-width: 42ch;
+  text-shadow: 0 1px 16px rgba(2, 8, 18, 0.55);
+}
+
+.hero-actions {
+  margin-top: 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 1.75rem;
+}
+
+/* Restrained tactile CTA — NO glowing border, NO neon slab */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.86rem 1.45rem;
+  border-radius: 999px;
+  background: rgba(235, 246, 252, 0.94);
+  color: #030b16;
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  transition: transform 220ms var(--ease-out), background-color 220ms ease;
+  cursor: pointer;
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible {
+  background: #ffffff;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.btn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0b9ed4;
+  flex-shrink: 0;
+}
+
+.btn-text {
+  font-size: 0.86rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--hairline-strong);
+  transition: color 200ms ease, border-color 200ms ease;
+}
+
+.btn-text:hover,
+.btn-text:focus-visible {
+  color: var(--ink);
+  border-color: var(--glow);
+  outline: none;
+}
+
+/* ------------------------------------------------------------
+   Scroll Cue
+   ------------------------------------------------------------ */
+.scroll-cue {
+  position: absolute;
+  bottom: max(1.9rem, env(safe-area-inset-bottom));
+  left: var(--gutter);
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.scroll-cue__line {
+  position: relative;
+  width: 1px;
+  height: 36px;
+  background: rgba(208, 232, 248, 0.22);
+  overflow: hidden;
+}
+
+.scroll-cue__line::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -12px;
+  width: 1px;
+  height: 12px;
+  background: linear-gradient(180deg, rgba(70, 216, 255, 0), var(--glow));
+  animation: droplet 2.1s var(--ease-out) infinite;
+}
+
+@keyframes droplet {
+  0% { transform: translateY(0); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(50px); opacity: 0; }
+}
+
+.scroll-cue__label {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(215, 232, 244, 0.72);
+}
+
+/* Beat 4 submerge whisper */
+.dive-label {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(2.5rem, 8svh, 5rem);
+  transform: translate3d(-50%, 10px, 0);
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.mono-meta {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(178, 224, 248, 0.68);
+}
+
+/* ------------------------------------------------------------
+   Minimal Right-Edge Depth Rail (clickable beat scrubber)
+   ------------------------------------------------------------ */
+/* Position cleanly over the dark upper cliff face (away from bright surf & exit header) */
+.depth-rail {
+  position: absolute;
+  right: clamp(1rem, 2.6vw, 2.4rem);
+  top: 32%;
+  transform: translateY(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1.35rem;
+  transition: opacity 260ms ease;
+  will-change: opacity;
+}
+
+.depth-rail.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.depth-rail__track {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  right: 3px;
+  width: 1px;
+  background: rgba(206, 228, 244, 0.16);
+}
+
+.depth-rail__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--glow);
+  transform-origin: top center;
+  transform: scaleY(0);
+}
+
+.depth-stop {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.depth-stop__label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(220, 236, 248, 0.56);
+  text-shadow: 0 1px 10px rgba(2, 8, 18, 0.95);
+  transition: color 220ms ease, opacity 220ms ease;
+}
+
+.depth-stop__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid rgba(206, 228, 244, 0.35);
+  background: var(--abyss);
+  transition: border-color 220ms ease, background-color 220ms ease, transform 220ms ease;
+}
+
+.depth-stop:hover .depth-stop__label,
+.depth-stop.is-active .depth-stop__label {
+  color: rgba(235, 246, 252, 0.9);
+}
+
+.depth-stop.is-active .depth-stop__dot {
+  border-color: var(--glow);
+  background: var(--glow);
+  transform: scale(1.18);
+}
+
+.hero-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Seamless abyssal continuation — zero divider line after hero dive */
+.abyss-seam {
+  position: relative;
+  background: linear-gradient(180deg, #020812 0%, #030b17 48%, #040d1b 100%);
+  padding: clamp(5rem, 12vw, 9rem) var(--gutter) clamp(5rem, 10vw, 8rem);
+}
+
+.abyss-inner {
+  max-width: 58rem;
+  margin: 0 auto;
+}
+
+.seam-heading {
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(1.85rem, 3.6vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.seam-copy {
+  margin: 1.25rem 0 0;
+  max-width: 52ch;
+  font-size: 1rem;
+  line-height: 1.65;
+  font-weight: 300;
+  color: var(--ink-soft);
+}
+
+.story-roadmap {
+  list-style: none;
+  margin: 3.25rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.story-roadmap li {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  gap: 0.5rem 1.25rem;
+  padding: 1.2rem 0;
+  border-bottom: 1px solid var(--hairline);
+  align-items: baseline;
+}
+
+.story-idx {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: rgba(70, 216, 255, 0.72);
+}
+
+.story-roadmap strong {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.story-roadmap span {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.92rem;
+  font-weight: 300;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.seam-actions {
+  margin-top: 2.5rem;
+}
+
+/* ------------------------------------------------------------
+   Mobile Tuning (< 768px)
+   ------------------------------------------------------------ */
+@media (max-width: 767px) {
+  .hero-scroll {
+    height: 320vh;
+  }
+
+  .hero-copy {
+    top: max(4.9rem, calc(env(safe-area-inset-top) + 3.8rem));
+    right: var(--gutter);
+    max-width: none;
+  }
+
+  .display-title {
+    font-size: clamp(2rem, 8.8vw, 2.75rem);
+  }
+
+  .display-title--payoff {
+    font-size: clamp(1.85rem, 8vw, 2.45rem);
+  }
+
+  .depth-rail {
+    display: none;
+  }
+
+  .fallback-img {
+    object-position: 72% 44%;
+  }
+
+  .hero-scrim {
+    background:
+      linear-gradient(180deg, rgba(2, 8, 18, 0.66) 0%, rgba(2, 8, 18, 0.36) 44%, rgba(2, 8, 18, 0) 68%);
+  }
+
+  .opening-sub,
+  .payoff-sub {
+    font-size: 0.92rem;
+  }
+
+  .hero-actions {
+    margin-top: 1.35rem;
+    gap: 1rem 1.4rem;
+  }
+
+  .scroll-cue {
+    bottom: max(1.4rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* ------------------------------------------------------------
+   Reduced Motion — calm static glow frame, no pinning
+   ------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-scroll {
+    height: 100svh;
+  }
+
+  .hero-stage {
+    position: relative;
+    cursor: default;
+  }
+
+  .fallback-img--glow {
+    opacity: 1;
+  }
+
+  .hero-copy--opening,
+  .scroll-cue,
+  .depth-rail,
+  .dive-label {
+    display: none;
+  }
+
+  .hero-copy--payoff {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .scroll-cue__line::after {
+    animation: none;
+  }
+}
+
+/* WebGL-off fallback styling hook */
+body.no-webgl .hero-canvas,
+body.no-webgl .hero-particles {
+  display: none;
+}

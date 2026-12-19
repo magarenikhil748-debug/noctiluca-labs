@@ -1,0 +1,277 @@
+/* Scene 7 Static Still Study — strictly Gelasio 400 & 400 italic, 3 sizes below heading */
+.maker-still-body {
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 29% 40%, #051629 0%, #020812 58%, #01050d 100%);
+  color: #eef5fa;
+  overflow-x: clip;
+}
+
+.maker-still-main {
+  width: 100%;
+}
+
+.s7-still-stage {
+  min-height: 100svh;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(320px, 48%) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.6rem, 4.5vw, 4.5rem);
+  padding: clamp(4.2rem, 7svh, 5.2rem) var(--gutter) clamp(2.8rem, 5svh, 3.6rem);
+}
+
+.s7-still-figure-space {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(500px, 82svh, 780px);
+  overflow: visible;
+}
+
+.s7-art-sun {
+  position: absolute;
+  top: 2%;
+  left: 50%;
+  width: clamp(180px, 22vw, 310px);
+  height: clamp(180px, 22vw, 310px);
+  transform: translate(-50%, -26%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 252, 244, 0.72) 0%,
+    rgba(218, 245, 255, 0.34) 18%,
+    rgba(88, 198, 242, 0.12) 42%,
+    rgba(8, 52, 108, 0) 72%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  opacity: 0.76;
+}
+
+body[data-variant="2"] .s7-art-sun {
+  opacity: 0;
+}
+
+.s7-art-img {
+  position: relative;
+  display: block;
+  width: auto;
+  height: min(82svh, 760px);
+  max-width: 100%;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+  filter: contrast(1.08) brightness(0.98);
+  -webkit-mask-image: radial-gradient(ellipse 62% 72% at 50% 50%, #000 58%, rgba(0, 0, 0, 0.72) 80%, transparent 99%);
+  mask-image: radial-gradient(ellipse 62% 72% at 50% 50%, #000 58%, rgba(0, 0, 0, 0.72) 80%, transparent 99%);
+  user-select: none;
+  pointer-events: none;
+}
+
+.s7-still-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 39rem;
+}
+
+/* Role 3 below heading (15px upright, calm high-contrast cyan-mist) */
+.s7-label {
+  margin: 0 0 0.85rem;
+  font-family: 'Gelasio', Georgia, serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: 0.9375rem; /* 15px */
+  line-height: 1.35;
+  letter-spacing: 0.045em;
+  color: rgba(168, 208, 232, 0.92);
+}
+
+/* Heading matches exact locked hero heading style (.hr-line + .hr-glow-word) */
+.s7-still-copy .s7-heading {
+  margin: 0 0 1.45rem;
+  text-align: left;
+  max-width: 15ch;
+  text-wrap: balance;
+}
+
+/* Role 1 below heading (26px exact desktop) */
+.s7-note {
+  margin: 0 0 1.35rem;
+  font-family: 'Gelasio', Georgia, serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: 1.625rem; /* 26px */
+  line-height: 1.44;
+  letter-spacing: -0.005em;
+  max-width: 38ch;
+  color: rgba(240, 247, 252, 0.96);
+  text-shadow: 0 2px 18px rgba(1, 5, 12, 0.92);
+  text-wrap: pretty;
+}
+
+.s7-signature {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.16rem;
+  margin: 0 0 1.75rem;
+  font-family: 'Gelasio', Georgia, serif;
+  font-weight: 400;
+}
+
+/* Role 2 below heading (18px italic name) */
+.s7-sig-name {
+  font-size: 1.125rem; /* 18px */
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #f6fbff;
+}
+
+/* Role 3 below heading (15px upright role) */
+.s7-sig-role {
+  font-size: 0.9375rem; /* 15px */
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.015em;
+  color: rgba(168, 208, 232, 0.90);
+}
+
+/* Role 2 below heading (18px upright commitments with soft glow dot) */
+.s7-commitments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-family: 'Gelasio', Georgia, serif;
+  font-weight: 400;
+  font-size: 1.125rem; /* 18px */
+  line-height: 1.48;
+  color: rgba(223, 238, 248, 0.94);
+}
+
+.s7-commitments li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.72rem;
+}
+
+.s7-dot {
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translateY(-0.18em);
+  background: rgba(190, 238, 255, 0.94);
+  box-shadow: 0 0 8px rgba(72, 212, 255, 0.72);
+}
+
+/* Quiet switcher for comparing the two generated final stills */
+.s7-still-switch {
+  position: fixed;
+  left: var(--gutter);
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 1.35rem;
+}
+
+.s7-still-switch a {
+  font-family: 'Gelasio', Georgia, serif;
+  font-size: 0.875rem; /* 14px */
+  font-weight: 400;
+  color: rgba(198, 224, 242, 0.56);
+  padding: 0.25rem 0;
+  border-bottom: 1px solid transparent;
+  transition: color 200ms ease, border-color 200ms ease;
+}
+
+.s7-still-switch a:hover,
+.s7-still-switch a:focus-visible {
+  color: #eef5fa;
+  outline: none;
+}
+
+.s7-still-switch a.is-active {
+  color: #f4f9fc;
+  border-bottom-color: rgba(214, 238, 252, 0.72);
+}
+
+@media (max-width: 767px) {
+  .maker-still-body {
+    background: radial-gradient(ellipse at 50% 24%, #051629 0%, #020812 52%, #01050d 100%);
+  }
+
+  .s7-still-stage {
+    min-height: 100svh;
+    grid-template-columns: 1fr;
+    align-items: start;
+    align-content: start;
+    gap: 0.35rem;
+    padding: 3.1rem 1.5rem 3.4rem;
+  }
+
+  .s7-still-figure-space {
+    min-height: 0;
+    height: 41svh;
+    width: 100%;
+  }
+
+  .s7-art-sun {
+    width: 150px;
+    height: 150px;
+    top: 4%;
+  }
+
+  .s7-art-img {
+    height: 100%;
+    max-height: 41svh;
+    width: auto;
+  }
+
+  .s7-still-copy {
+    max-width: none;
+  }
+
+  .s7-label {
+    font-size: 0.875rem; /* 14px */
+    margin-bottom: 0.5rem;
+  }
+
+  .s7-still-copy .s7-heading {
+    font-size: clamp(1.75rem, 7.2vw, 2.2rem);
+    max-width: 18ch;
+    margin-bottom: 0.8rem;
+  }
+
+  .s7-note {
+    font-size: 1.1875rem; /* 19px */
+    line-height: 1.44;
+    margin-bottom: 0.85rem;
+    max-width: none;
+  }
+
+  .s7-signature {
+    margin-bottom: 0.95rem;
+    gap: 0.1rem;
+  }
+
+  .s7-sig-name { font-size: 1.0625rem; /* 17px */ }
+  .s7-sig-role { font-size: 0.875rem; /* 14px */ }
+
+  .s7-commitments {
+    font-size: 1.0625rem; /* 17px */
+    gap: 0.42rem;
+    line-height: 1.4;
+  }
+
+  .s7-still-switch {
+    position: static;
+    padding: 0 1.5rem 1.4rem;
+    gap: 1.1rem;
+  }
+}
