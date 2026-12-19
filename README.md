@@ -1,79 +1,46 @@
 # Noctiluca Labs
 
-> Digital solutions and automation for businesses that want to run on their own, and be found online.
+> Branding, websites, CRMs, and automation for businesses that want to go online and run smoothly.
 
-**Noctiluca Labs** is a studio for branding, websites, CRMs and automation. We help businesses go online and become autonomous, so the repetitive work runs itself and the people behind the business can focus on what only they can do.
+This repository holds the static website (`index.html`, `/css`, `/js`, `/assets`) and the Vercel serverless lead endpoint (`api/lead.js`) backed by Neon Postgres and Resend.
 
-This repository contains the source for the Noctiluca Labs website.
+## Environment variables
 
----
+Copy `.env.example` to `.env` for local runs and configure the same five variables in your Vercel project settings (names only—never commit secrets):
 
-## The idea
+- `DATABASE_URL` — Neon Postgres connection string
+- `RESEND_API_KEY` — Resend API key for owner email notifications
+- `LEAD_TO_EMAIL` — Destination inbox for new enquiries
+- `LEAD_FROM_EMAIL` — Verified sender address (or `onboarding@resend.dev` for Resend account-owner testing)
+- `IP_HASH_SALT` — Random secret salt used to SHA-256 hash client IP addresses for hourly rate limiting
 
-*Noctiluca scintillans*, the "sea sparkle", is a bioluminescent plankton. By day it is invisible in a calm, ordinary sea. At night, one disturbance sets the water glowing. Each cell is tiny, but together they light up the entire shore.
+## Database setup
 
-That is how we think about digital work. Most businesses look ordinary from the outside, but with the right systems underneath, every small process can start to glow and work on its own. The site tells this story as a single scroll-driven journey rather than a conventional agency page.
-
-## The site
-
-The website is a portfolio and a lead-capture channel, built as one continuous story:
-
-- **Surface** – a calm sea at dusk that turns into a glowing Noctiluca sea as you scroll.
-- **Dive** – the problems most businesses are stuck with.
-- **Services** – branding, websites, CRMs and automation, each shown as a glowing cell.
-- **Work** – the cells dive deeper and become real projects.
-- **Dawn** – a founder's note and a tailored "reach out" section instead of a generic contact form or FAQ.
-
-Glow, light and motion are the core design language throughout. The hero typography is used across the whole site body.
-
-## What we do
-
-| Service | What it means |
-| --- | --- |
-| Branding | Identity and visual direction that fits the business |
-| Websites | Fast, polished sites and web apps that turn visitors into customers |
-| CRMs | Systems that track leads, customers and follow-ups in one place |
-| Automation | Workflows that remove repetitive manual work |
-
-## Selected work
-
-| Project | Description | Link |
-| --- | --- | --- |
-| Tavero | Cafe discovery and QR table-ordering platform for Mumbai | [tavero.in](https://www.tavero.in/) |
-| Lumina | Studio website | [lumina-studio-eta-liart.vercel.app](https://lumina-studio-eta-liart.vercel.app/) |
-| Cozy Moments | Direct-booking website demo, shown with the owner's permission | [cozyhomes-beta.vercel.app](https://cozyhomes-beta.vercel.app/) |
-
-## Getting started
+Create the `leads` table and rate-limit index before deploying or testing form submissions:
 
 ```bash
-# clone the repository
-git clone https://github.com/magarenikhil748-debug/noctiluca-labs.git
-cd noctiluca-labs
-
-# install dependencies
 npm install
-
-# start the development server
-npm run dev
+npm run migrate
 ```
 
-Requires Node.js 18 or newer.
+(`npm run migrate` executes `node scripts/migrate.mjs`, applying `db/schema.sql`.)
 
-## Deployment
+## Local development
 
-The site is deployed on [Vercel](https://vercel.com). Every push to `main` triggers a production deployment, and every pull request gets its own preview URL.
+```bash
+npm start
+```
+
+Runs `server.mjs` on `http://127.0.0.1:4280/` (with security headers, `api/lead.js` wired locally, and `--lan` support via `npm run start:lan`).
+
+## Deployment (Vercel)
+
+1. Ensure `vercel.json` keeps `"framework": null` (static assets + `/api/lead.js` serverless function, with security/cache headers and `/hero.html` → `/` redirect).
+2. Set the five environment variables listed above in the Vercel Dashboard for Production and Preview environments.
+3. Run `npm run migrate` against your Neon database.
+4. Deploy with `vercel --prod` or push the target branch to trigger a Vercel deployment.
 
 ## Contact
 
-Have a business that should be glowing? Reach out.
-
 - Email: [magarenikhil748@gmail.com](mailto:magarenikhil748@gmail.com)
 - WhatsApp: [+91 91723 35894](https://wa.me/919172335894)
-
-## License
-
-All rights reserved. The code, design, copy and visual assets in this repository are the property of Noctiluca Labs and may not be copied, reused or redistributed without written permission.
-
----
-
-*Built by Nikhil Magare.*

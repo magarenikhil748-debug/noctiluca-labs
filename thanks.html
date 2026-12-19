@@ -2,73 +2,48 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Got it — Noctiluca Labs</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Gelasio:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+  <meta name="description" content="Your enquiry has been sent to Nikhil at Noctiluca Labs." />
+  <meta name="theme-color" content="#03070F" />
+  <link rel="canonical" href="https://noctiluca-labs.vercel.app/thanks.html" />
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+  <link rel="preload" href="./assets/fonts/gelasio-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/fonts/gelasio-400-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="./css/hero.css" />
-  <style>
-    .thanks-page {
-      min-height: 100svh;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      background:
-        radial-gradient(ellipse 90% 42% at 58% 28%, rgba(255, 184, 119, 0.24) 0%, rgba(196, 112, 114, 0.14) 38%, transparent 72%),
-        linear-gradient(180deg, #0b1629 0%, #24253d 28%, #071122 64%, #020812 100%);
-      color: #f4f7f9;
-      padding: max(1.4rem, env(safe-area-inset-top)) var(--gutter) max(2.6rem, env(safe-area-inset-bottom));
-    }
-
-    .thanks-brand {
-      font-family: 'Gelasio', Georgia, serif;
-      font-size: 1rem;
-      color: #eaf2f8;
-      text-decoration: none;
-    }
-
-    .thanks-main {
-      width: min(100%, 1440px);
-      margin: auto;
-      padding: 6svh 0 4svh;
-    }
-  </style>
+  <link rel="stylesheet" href="./css/pages.css" />
 </head>
-<body class="thanks-page">
-  <header>
-    <a class="thanks-brand" href="/hero.html">Noctiluca Labs</a>
+<body class="nl-page nl-page--dawn">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="nl-page-header" aria-label="Primary navigation">
+    <a class="nl-page-brand" href="/">Noctiluca Labs</a>
+    <nav class="nl-page-nav" aria-label="Site sections">
+      <a class="nl-page-nav-link" href="/#work">Work</a>
+      <a class="nl-page-nav-link" href="/#contact">Book a free call</a>
+    </nav>
   </header>
 
-  <main class="thanks-main">
+  <main class="nl-page-main" id="main-content">
     <div class="s8-dawn-note">
       <h1 class="hr-line s8-heading s8-dawn-heading" id="thanks-heading">Got it. I’ll reply within one working day.</h1>
       <div class="s8-dawn-links">
-        <a class="s8-back-begin" href="/hero.html#hr-track">Back to the beginning</a>
+        <a class="s8-back-begin" href="/#hr-track">Back to the beginning</a>
         <a class="s8-email-link" href="mailto:magarenikhil748@gmail.com">magarenikhil748@gmail.com</a>
       </div>
     </div>
   </main>
 
-  <script>
-    (function () {
-      try {
-        var raw = new URLSearchParams(window.location.search).get('name') || '';
-        var name = raw.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 80);
-        var heading = document.getElementById('thanks-heading');
-        if (!heading) return;
-        heading.textContent = '';
-        if (name) {
-          heading.append('Got it, ');
-          var em = document.createElement('em');
-          em.textContent = name + '.';
-          heading.append(em, ' I’ll reply within one working day.');
-        } else {
-          heading.textContent = 'Got it.';
-        }
-      } catch (e) {}
-    })();
-  </script>
+  <footer class="nl-page-footer">
+    <span>Noctiluca Labs</span>
+    <nav class="nl-page-footer-links" aria-label="Footer">
+      <a href="/privacy.html">Privacy</a>
+      <a href="https://wa.me/919172335894" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a href="mailto:magarenikhil748@gmail.com">Email</a>
+    </nav>
+  </footer>
+
+  <script defer src="./js/thanks.js"></script>
 </body>
 </html>
