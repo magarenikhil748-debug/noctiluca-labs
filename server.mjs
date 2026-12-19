@@ -33,45 +33,17 @@ const port = Number(process.env.PORT || 4280);
 const allowLan = process.argv.includes('--lan') || process.env.HOST === '0.0.0.0';
 const host = allowLan ? '0.0.0.0' : '127.0.0.1';
 
+const REDIRECTS = {
+  '/hero.html': '/',
+  '/hero': '/'
+};
+
 const ROUTES = {
-  '/': '/hero.html',
-  '/old': '/index.html',
-  '/v2': '/v2.html',
-  '/v2/': '/v2.html',
-  '/compare': '/compare.html',
-  '/compare/': '/compare.html',
-  '/stories': '/stories.html',
-  '/stories/': '/stories.html',
-  '/s1': '/stories.html',
-  '/s2': '/stories.html',
-  '/s3': '/stories.html',
-  '/s4': '/stories.html',
-  '/s5': '/stories.html',
-  '/type': '/type.html',
-  '/t1': '/type.html',
-  '/t2': '/type.html',
-  '/t3': '/type.html',
-  '/t4': '/type.html',
-  '/t5': '/type.html',
-  '/coastal': '/coastal.html',
-  '/c1': '/coastal.html',
-  '/c2': '/coastal.html',
-  '/c3': '/coastal.html',
-  '/final': '/final.html',
-  '/f1': '/final.html',
-  '/f2': '/final.html',
-  '/f3': '/final.html',
-  '/hero': '/hero.html',
-  '/h1': '/hero.html',
-  '/h2': '/hero.html',
-  '/h3': '/hero.html',
-  '/h4': '/hero.html',
-  '/cell': '/cell.html',
-  '/cell/': '/cell.html',
-  '/work-still': '/work-still.html',
-  '/work-still/': '/work-still.html',
-  '/maker-still': '/maker-still.html',
-  '/maker-still/': '/maker-still.html'
+  '/': '/index.html',
+  '/privacy': '/privacy.html',
+  '/privacy/': '/privacy.html',
+  '/thanks': '/thanks.html',
+  '/thanks/': '/thanks.html'
 };
 
 const MIME = {
@@ -80,6 +52,8 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -87,6 +61,14 @@ const MIME = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon'
+};
+
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'X-Frame-Options': 'DENY'
 };
 
 function getLanAddresses() {
@@ -103,20 +85,12 @@ function getLanAddresses() {
 }
 
 const PUBLIC_ROOT_FILES = new Set([
-  'hero.html',
   'index.html',
   'privacy.html',
   'thanks.html',
   '404.html',
-  'v2.html',
-  'compare.html',
-  'stories.html',
-  'type.html',
-  'coastal.html',
-  'final.html',
-  'cell.html',
-  'work-still.html',
-  'maker-still.html'
+  'robots.txt',
+  'sitemap.xml'
 ]);
 
 const PUBLIC_SUBDIR_EXTS = {
@@ -181,8 +155,23 @@ function resolvePublicFile(reqUrl) {
   return candidate;
 }
 
-function send404(res) {
-  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+function send404(res, req) {
+  const notFoundPath = path.join(__dirname, '404.html');
+  const accept = String(req?.headers?.accept || '').toLowerCase();
+  if ((req?.method === 'GET' || req?.method === 'HEAD') && accept.includes('text/html') && fs.existsSync(notFoundPath)) {
+    res.writeHead(404, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...SECURITY_HEADERS
+    });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    fs.createReadStream(notFoundPath).pipe(res);
+    return;
+  }
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
   res.end('Not found');
 }
 
@@ -191,7 +180,7 @@ const server = http.createServer((req, res) => {
   if (reqPath === '/api/lead') {
     Promise.resolve(leadHandler(req, res)).catch(() => {
       if (!res.headersSent) {
-        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8', ...SECURITY_HEADERS });
         res.end(JSON.stringify({ ok: false, message: "That didn't go through." }));
       }
     });
@@ -199,39 +188,47 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    send404(res);
+    send404(res, req);
+    return;
+  }
+
+  if (REDIRECTS[reqPath]) {
+    res.writeHead(302, { Location: REDIRECTS[reqPath], 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
+    res.end();
     return;
   }
 
   const filePath = resolvePublicFile(req.url);
   if (!filePath) {
-    send404(res);
+    send404(res, req);
     return;
   }
 
   fs.realpath(__dirname, (rootErr, realRoot) => {
     if (rootErr) {
-      send404(res);
+      send404(res, req);
       return;
     }
     fs.realpath(filePath, (fileErr, realFile) => {
       const prefix = realRoot.endsWith(path.sep) ? realRoot : realRoot + path.sep;
       if (fileErr || !realFile.startsWith(prefix)) {
-        send404(res);
+        send404(res, req);
         return;
       }
 
       fs.stat(realFile, (err, stat) => {
         if (err || !stat.isFile()) {
-          send404(res);
+          send404(res, req);
           return;
         }
 
         const ext = path.extname(realFile).toLowerCase();
         const contentType = MIME[ext] || 'application/octet-stream';
+        const isStaticAsset = ext !== '.html' && ext !== '.xml' && ext !== '.txt';
         res.writeHead(200, {
           'Content-Type': contentType,
-          'Cache-Control': ext === '.jpg' || ext === '.png' ? 'public, max-age=3600' : 'no-store, must-revalidate'
+          'Cache-Control': isStaticAsset ? 'public, max-age=3600' : 'public, max-age=0, must-revalidate',
+          ...SECURITY_HEADERS
         });
         if (req.method === 'HEAD') {
           res.end();
@@ -245,21 +242,12 @@ const server = http.createServer((req, res) => {
 
 server.listen(port, host, () => {
   console.log(`\n  Noctiluca Labs — Server`);
-  console.log(`  Original 3D:  http://127.0.0.1:${port}/`);
-  console.log(`  Story 1:      http://127.0.0.1:${port}/s1`);
-  console.log(`  Story 2:      http://127.0.0.1:${port}/s2`);
-  console.log(`  Story 3:      http://127.0.0.1:${port}/s3`);
-  console.log(`  Story 4:      http://127.0.0.1:${port}/s4`);
-  console.log(`  Story 5:      http://127.0.0.1:${port}/s5`);
-  console.log(`  Type 1-5:     http://127.0.0.1:${port}/t1 .. /t5`);
-  console.log(`  Coastal 1-3:  http://127.0.0.1:${port}/c1 .. /c3`);
-  console.log(`  Final 1-3:    http://127.0.0.1:${port}/f1 .. /f3`);
-  console.log(`  Hero 1-4:     http://127.0.0.1:${port}/h1 .. /h4`);
-  console.log(`  Cell study:   http://127.0.0.1:${port}/cell`);
-  console.log(`  Work still:   http://127.0.0.1:${port}/work-still`);
+  console.log(`  Site root:    http://127.0.0.1:${port}/`);
+  console.log(`  Privacy:      http://127.0.0.1:${port}/privacy.html`);
+  console.log(`  Thanks:       http://127.0.0.1:${port}/thanks.html`);
   if (allowLan) {
     for (const ip of getLanAddresses()) {
-      console.log(`  Phone:        http://${ip}:${port}/s1`);
+      console.log(`  Phone:        http://${ip}:${port}/`);
     }
   }
   console.log('');

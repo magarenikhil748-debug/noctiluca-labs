@@ -4,201 +4,573 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Noctiluca Labs — Your business, running without you chasing it</title>
-  <meta name="description" content="Noctiluca Labs puts businesses online and automates routine work — websites, CRMs, and workflows that respond on their own." />
-  <meta name="theme-color" content="#020812" />
+  <meta name="description" content="Noctiluca Labs — we put your business online and make its routine work run itself. Branding, websites, CRMs, and automation." />
+  <meta name="theme-color" content="#03070F" />
+  <link rel="canonical" href="https://noctiluca-labs.vercel.app/" />
 
-  <!-- Editorial font pairing with clean system fallbacks for offline viewing -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Noctiluca Labs" />
+  <meta property="og:title" content="Noctiluca Labs — Your business, running without you chasing it" />
+  <meta property="og:description" content="Branding, websites, CRMs, and automation that respond while you work." />
+  <meta property="og:url" content="https://noctiluca-labs.vercel.app/" />
+  <meta property="og:image" content="https://noctiluca-labs.vercel.app/assets/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Noctiluca Labs — dark bioluminescent sea at night" />
 
-  <link rel="stylesheet" href="./css/styles.css" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Noctiluca Labs — Your business, running without you chasing it" />
+  <meta name="twitter:description" content="Branding, websites, CRMs, and automation that respond while you work." />
+  <meta name="twitter:image" content="https://noctiluca-labs.vercel.app/assets/og-image.png" />
+
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+  <link rel="preload" href="./assets/fonts/gelasio-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/fonts/gelasio-400-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+  <link rel="stylesheet" href="./css/hero.css" />
 </head>
 <body>
-  <!-- Quiet persistent header -->
-  <header class="site-header" aria-label="Primary navigation">
-    <a class="brand" href="#top" aria-label="Noctiluca Labs home">
-      <span class="brand-dot" aria-hidden="true"></span>
-      <span class="brand-name">Noctiluca Labs</span>
-    </a>
+  <a class="skip-link" href="#main-content">Skip to content</a>
 
-    <nav class="header-nav" aria-label="Quick links">
-      <a class="nav-link" href="#work">Skip to Work</a>
-      <a class="nav-link nav-link--contact" href="#contact">Contact</a>
+  <header class="hr-header" id="hr-header" aria-label="Primary navigation">
+    <a class="hr-brand" href="#hr-track">Noctiluca Labs</a>
+
+    <nav class="hr-nav" id="hr-nav" aria-label="Site sections">
+      <a class="hr-nav-link" href="#work">Work</a>
+      <a class="hr-nav-link" href="#contact">Book a free call</a>
     </nav>
   </header>
 
-  <main id="top">
-    <!-- ============================================================
-         SCENE 01 — HERO (Pinned ~2.5 viewport heights of scroll travel)
-         0–20% cliff surf wakes · 20–60% noisy wave reveal
-         60–80% full bloom + payoff · 80–100% dive into abyss
-         ============================================================ -->
-    <section class="hero-scroll" id="hero" aria-label="Noctiluca Labs opening scene">
-      <div class="hero-stage">
-        <!-- Static fallback images (active if WebGL unavailable or JS disabled) -->
-        <div class="hero-fallback" aria-hidden="true">
-          <img class="fallback-img fallback-img--dark" src="./assets/ocean-dark.jpg" alt="" />
-          <img class="fallback-img fallback-img--glow" src="./assets/ocean-glow.jpg" alt="" />
+  <!-- Single shared underwater depth tint (sits strictly below #hr-particles) -->
+  <div class="s2-surface-depth" id="s2-depth" aria-hidden="true"></div>
+  <!-- Deeper benthic darkening strictly for Scene 3 -> 4 dive (below #hr-particles) -->
+  <div class="s4-deep-water" id="s4-deep-water" aria-hidden="true"></div>
+  <!-- Gradual predawn water lift strictly for Scene 7 exit -> Scene 8 dawn coast (below #hr-particles) -->
+  <div class="s7-dawn-rise" id="s7-dawn-rise" aria-hidden="true"></div>
+
+  <!-- Single shared 2D particle layer (surface spray, dive plankton, wake trail, Scene 2 drift sparks) -->
+  <canvas class="hr-particles" id="hr-particles" aria-hidden="true"></canvas>
+
+  <main id="main-content">
+    <noscript>
+      <div class="nl-noscript">
+        <p><strong>Noctiluca Labs</strong> — Branding, websites, CRMs, and automation. Enable JavaScript for the interactive journey, or write directly:</p>
+        <p><a href="https://wa.me/919172335894" target="_blank" rel="noopener noreferrer">Message on WhatsApp</a> · <a href="mailto:magarenikhil748@gmail.com">magarenikhil748@gmail.com</a> · <a href="#contact">Contact form</a></p>
+      </div>
+    </noscript>
+    <!-- Scene 1: Locked Starlit Ridge Hero & Dive Transition -->
+    <section class="hr-track" id="hr-track" aria-label="Noctiluca Labs hero">
+      <div class="hr-stage" id="hr-stage">
+        <div class="hr-fallback" aria-hidden="true">
+          <img class="hr-fb-img hr-fb-dark" src="./assets/ocean-dark.jpg" width="2560" height="1440" alt="" decoding="async" />
+          <img class="hr-fb-img hr-fb-glow" id="hr-fb-glow" src="./assets/ocean-glow.jpg" width="2560" height="1440" alt="" decoding="async" />
         </div>
 
-        <!-- Primary WebGL dual-frame bioluminescent reveal shader -->
-        <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
+        <canvas class="hr-canvas" id="hr-canvas" aria-hidden="true"></canvas>
+        <div class="hr-scrim" aria-hidden="true"></div>
+      </div>
 
-        <!-- Interactive plankton spark & wake particle overlay -->
-        <canvas class="hero-particles" id="hero-particles" aria-hidden="true"></canvas>
-
-        <!-- Subtle sky legibility scrim (never looks like a gradient blob) -->
-        <div class="hero-scrim" aria-hidden="true"></div>
-
-        <!-- Beat 0–1: Opening headline (clean empty sky on left) -->
-        <div class="hero-copy hero-copy--opening" id="copy-opening">
-          <p class="eyebrow">Digital systems &amp; automation</p>
-          <h1 class="display-title">
-            Some businesses sleep.<br />
-            Yours can <em class="serif-accent">glow.</em>
-          </h1>
-          <p class="opening-sub">
-            Move across the waves or scroll to bring in the glowing tide.
-          </p>
-        </div>
-
-        <!-- Beat 3: Payoff headline at full bloom -->
-        <div class="hero-copy hero-copy--payoff" id="copy-payoff">
-          <p class="eyebrow">Noctiluca Labs</p>
-          <h2 class="display-title display-title--payoff">
-            Your business, running<br />
-            without you chasing it.
-          </h2>
-          <p class="payoff-sub">
-            Websites, CRMs, and automations that respond while you work.
-          </p>
-          <div class="hero-actions">
-            <a class="btn-primary" href="#contact">
-              <span class="btn-dot" aria-hidden="true"></span>
-              <span>Book a free call</span>
-            </a>
-            <a class="btn-text" href="#work">See our work</a>
+      <!-- Sticky text layer kept above the shared particle canvas -->
+      <div class="hr-text-stage" id="hr-text-stage">
+        <div class="hr-scenes">
+          <div class="hr-scene" id="scene-0">
+            <h1 class="hr-line">Some businesses sleep. Yours can <em class="hr-glow-word">glow.</em></h1>
+            <p class="hr-note">Scroll to wake the sea.</p>
+          </div>
+          <div class="hr-scene" id="scene-1">
+            <h2 class="hr-line">Your business, running without you chasing it.</h2>
+            <p class="hr-note">Branding, websites, CRMs, and automations that respond while you work.</p>
+          </div>
+          <div class="hr-scene" id="scene-2">
+            <h2 class="hr-line">Get seen. Get organised. Get automated.</h2>
+            <p class="hr-note">One calm digital system built around your business.</p>
           </div>
         </div>
 
-        <!-- Opening scroll cue -->
-        <div class="scroll-cue" id="scroll-cue" aria-hidden="true">
-          <span class="scroll-cue__line"></span>
-          <span class="scroll-cue__label">Scroll to wake the sea</span>
-        </div>
-
-        <!-- Beat 4 subtle dive label fading into Scene 02 -->
-        <div class="dive-label" id="dive-label" aria-hidden="true">
-          <span class="mono-meta">Descending below the surface</span>
-        </div>
-
-        <!-- Minimal editorial depth scrubber rail (desktop) -->
-        <nav class="depth-rail" aria-label="Hero sequence progress">
-          <div class="depth-rail__track" aria-hidden="true">
-            <span class="depth-rail__fill" id="rail-fill"></span>
-          </div>
-          <button type="button" class="depth-stop" data-target="0.00" aria-label="Jump to Night waves">
-            <span class="depth-stop__label">Night</span>
-            <span class="depth-stop__dot"></span>
-          </button>
-          <button type="button" class="depth-stop" data-target="0.36" aria-label="Jump to Surge">
-            <span class="depth-stop__label">Surge</span>
-            <span class="depth-stop__dot"></span>
-          </button>
-          <button type="button" class="depth-stop" data-target="0.70" aria-label="Jump to Bloom">
-            <span class="depth-stop__label">Bloom</span>
-            <span class="depth-stop__dot"></span>
-          </button>
-          <button type="button" class="depth-stop" data-target="0.96" aria-label="Jump to Dive">
-            <span class="depth-stop__label">Dive</span>
-            <span class="depth-stop__dot"></span>
-          </button>
-        </nav>
-
-        <!-- Fine mobile framing note only visible when reviewing -->
-        <div class="hero-status" id="hero-status" aria-live="polite"></div>
       </div>
     </section>
 
-    <!-- ============================================================
-         SEAMLESS ABYSSAL HANDOFF — SCENE 02 PREVIEW SEAM
-         Body sections 2–8 will replace these quiet prototype stubs next.
-         ============================================================ -->
-    <section class="abyss-seam" id="problems" aria-labelledby="problems-heading">
-      <div class="abyss-inner">
-        <p class="eyebrow">Scene 02 · The Drift</p>
-        <h2 class="seam-heading" id="problems-heading">
-          Hero prototype complete.<br />
-          Below the surface comes next.
-        </h2>
-        <p class="seam-copy">
-          Once you’ve tested the scroll reveal, water drift, and spark wake on desktop and phone,
-          we’ll build the Noctiluca cell motif and the remaining seven scenes straight out of this abyss.
-        </p>
+    <!-- Scene 2: The drift (just below the surface) -->
+    <section class="s2-track" id="scene-drift" aria-labelledby="s2-heading">
+      <div class="s2-stage" id="s2-stage">
+        <div class="s2-content">
+          <h2 class="hr-line s2-heading" id="s2-heading">Where businesses go dark</h2>
 
-        <ol class="story-roadmap" aria-label="Planned scenes after the hero">
-          <li>
-            <span class="story-idx">02</span>
-            <div>
-              <strong>The Drift — Problems</strong>
-              <span>Missed enquiries, manual follow-ups, paper orders, no online presence.</span>
-            </div>
-          </li>
-          <li>
-            <span class="story-idx">03</span>
-            <div>
-              <strong>First Light — Services</strong>
-              <span>Get seen · Get organised · Get automated — three Noctiluca cells.</span>
-            </div>
-          </li>
-          <li id="work">
-            <span class="story-idx">04</span>
-            <div>
-              <strong>Landmarks — Work</strong>
-              <span>Cells open like lenses for Tavero, Lumina, and Cozy Moments (honest labels).</span>
-            </div>
-          </li>
-          <li>
-            <span class="story-idx">05</span>
-            <div>
-              <strong>The Current — Automation Demo</strong>
-              <span>Interactive enquiry → instant reply → CRM entry → reminder light pulse.</span>
-            </div>
-          </li>
-          <li>
-            <span class="story-idx">06</span>
-            <div>
-              <strong>The Route — Process</strong>
-              <span>Understand · Plan · Build · Hand over and support.</span>
-            </div>
-          </li>
-          <li>
-            <span class="story-idx">07</span>
-            <div>
-              <strong>The Maker — Why Us</strong>
-              <span>One calm cell beside a direct founder note.</span>
-            </div>
-          </li>
-          <li id="contact">
-            <span class="story-idx">08</span>
-            <div>
-              <strong>Surface — Reach Out at Dawn</strong>
-              <span>Merged FAQ &amp; contact form + WhatsApp + your three universal commitments.</span>
-            </div>
-          </li>
-        </ol>
+          <ul class="s2-list" id="s2-list">
+            <li class="s2-line s2-line-0" data-spark="0">
+              <span class="s2-spark-dot" aria-hidden="true"></span>
+              <span class="s2-text">“A customer messaged. Nobody replied in time.”</span>
+            </li>
+            <li class="s2-line s2-line-1" data-spark="1">
+              <span class="s2-spark-dot" aria-hidden="true"></span>
+              <span class="s2-text">“Orders live in a notebook and three chats.”</span>
+            </li>
+            <li class="s2-line s2-line-2" data-spark="2">
+              <span class="s2-spark-dot" aria-hidden="true"></span>
+              <span class="s2-text">“Follow-ups happen only when someone remembers.”</span>
+            </li>
+            <li class="s2-line s2-line-3" data-spark="3">
+              <span class="s2-spark-dot" aria-hidden="true"></span>
+              <span class="s2-text">“People search for you and find nothing.”</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
 
-        <div class="seam-actions">
-          <a class="btn-primary" href="#top">
-            <span class="btn-dot" aria-hidden="true"></span>
-            <span>Back to top</span>
-          </a>
+    <!-- Scene 3: First light (three distinct Noctiluca cells) -->
+    <section class="s3-track" id="scene-services" aria-labelledby="s3-heading">
+      <div class="s3-stage" id="s3-stage">
+        <div class="s3-inner">
+          <h2 class="hr-line s3-heading" id="s3-heading">Three ways we light it up</h2>
+
+          <div class="s3-grid" id="s3-grid">
+            <article class="s3-item" data-cell="0">
+              <button class="s3-cell-btn" type="button" data-cell-btn="0" aria-label="Send light through Get seen cell">
+                <canvas class="s3-canvas" id="cell-svc-0" width="318" height="318"></canvas>
+              </button>
+              <div class="s3-copy">
+                <h3 class="s3-name">Get seen</h3>
+                <p class="s3-desc">Look like the business you are</p>
+                <p class="s3-inc">Branding, websites, online presence.</p>
+              </div>
+            </article>
+
+            <article class="s3-item" data-cell="1">
+              <button class="s3-cell-btn" type="button" data-cell-btn="1" aria-label="Send light through Get organised cell">
+                <canvas class="s3-canvas" id="cell-svc-1" width="348" height="348"></canvas>
+              </button>
+              <div class="s3-copy">
+                <h3 class="s3-name">Get organised</h3>
+                <p class="s3-desc">Every customer and order in one place</p>
+                <p class="s3-inc">CRMs, dashboards, ordering systems.</p>
+              </div>
+            </article>
+
+            <article class="s3-item" data-cell="2">
+              <button class="s3-cell-btn" type="button" data-cell-btn="2" aria-label="Send light through Get automated cell">
+                <canvas class="s3-canvas" id="cell-svc-2" width="328" height="328"></canvas>
+              </button>
+              <div class="s3-copy">
+                <h3 class="s3-name">Get automated</h3>
+                <p class="s3-desc">Routine work that runs itself</p>
+                <p class="s3-inc">Workflows, chatbots, integrations.</p>
+              </div>
+            </article>
+          </div>
+
+          <p class="s3-closing" id="s3-closing">Need something else technical? <a class="s3-ask" href="#contact">Ask us.</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 4: Landmarks (three Scene 3 cells dive deeper & open into rounded project windows) -->
+    <section class="s4-track" id="work" aria-labelledby="s4-heading">
+      <div class="s4-stage" id="s4-stage">
+        <div class="s4-inner">
+          <h2 class="hr-line s4-heading" id="s4-heading">What we’ve built</h2>
+          <div class="s4-grid" id="s4-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 5: The current (scroll-led story illustration, local-only, no personal data) -->
+    <section class="s5-track" id="current" aria-labelledby="s5-heading">
+      <div class="s5-stage" id="s5-stage">
+        <div class="s5-inner">
+          <div class="s5-head" id="s5-head">
+            <h2 class="hr-line s5-heading" id="s5-heading">While you run the business, every enquiry gets a next step.</h2>
+            <p class="s5-lead" id="s5-lead">Here’s one simple example: an enquiry is acknowledged, saved, and given a follow-up.</p>
+            <p class="s5-note">Illustrative example · no real message, record, or reminder is created</p>
+          </div>
+
+          <div class="s5-flow" id="s5-flow">
+            <!-- Subtle organic SVG fallback path (visible even when canvas is unavailable or reduced motion) -->
+            <svg class="s5-fallback-svg" viewBox="0 0 1000 340" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M 30 92 C 190 92, 260 66, 410 74 C 520 80, 560 116, 610 176 C 650 224, 710 250, 960 248" fill="none" stroke="rgba(132,198,232,0.16)" stroke-width="1.2" />
+              <path d="M 406 76 C 320 110, 260 164, 180 198" fill="none" stroke="rgba(132,198,232,0.14)" stroke-width="1.1" />
+              <path d="M 526 112 C 560 160, 595 190, 626 202" fill="none" stroke="rgba(132,198,232,0.14)" stroke-width="1.1" />
+              <circle cx="804" cy="212" r="24" fill="none" stroke="rgba(154,218,246,0.20)" stroke-width="1" />
+            </svg>
+
+            <article class="s5-beat s5-beat-msg" data-beat="0">
+              <span class="s5-anchor" data-beat-anchor="0" aria-hidden="true"></span>
+              <div class="s5-copy s5-fragment">
+                <div class="s5-meta-row">
+                  <h3 class="s5-name">Customer message</h3>
+                  <span class="s5-state" data-beat-state="0">Waiting</span>
+                </div>
+                <p class="s5-body">“Could we book a table for six on Saturday?”</p>
+              </div>
+            </article>
+
+            <article class="s5-beat s5-beat-ack" data-beat="1">
+              <span class="s5-anchor" data-beat-anchor="1" aria-hidden="true"></span>
+              <div class="s5-copy">
+                <div class="s5-meta-row">
+                  <h3 class="s5-name">Acknowledgement returning</h3>
+                  <span class="s5-state" data-beat-state="1">Waiting</span>
+                </div>
+                <p class="s5-body">“Thanks for getting in touch. We’ve received your request and will follow up shortly.”</p>
+              </div>
+            </article>
+
+            <article class="s5-beat s5-beat-save" data-beat="2">
+              <span class="s5-anchor s5-anchor-cluster" data-beat-anchor="2" aria-hidden="true"></span>
+              <div class="s5-copy">
+                <div class="s5-meta-row">
+                  <h3 class="s5-name">Saved record</h3>
+                  <span class="s5-state" data-beat-state="2">Waiting</span>
+                </div>
+                <p class="s5-body">Enquiry saved · New</p>
+              </div>
+            </article>
+
+            <article class="s5-beat s5-beat-rem" data-beat="3">
+              <span class="s5-anchor s5-anchor-orbit" data-beat-anchor="3" aria-hidden="true">
+                <svg class="s5-orbit-fallback" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+                  <circle cx="24" cy="24" r="18" fill="none" stroke="rgba(164,224,248,0.42)" stroke-width="1" />
+                  <circle cx="15" cy="11.5" r="3" fill="rgba(214,246,255,0.88)" />
+                </svg>
+              </span>
+              <div class="s5-copy">
+                <div class="s5-meta-row">
+                  <h3 class="s5-name">Reminder</h3>
+                  <span class="s5-state" data-beat-state="3">Waiting</span>
+                </div>
+                <p class="s5-body">Follow up · Tomorrow at 10</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="s5-foot" id="s5-foot">
+            <a class="s5-replay" id="s5-replay" href="#current">Replay the flow</a>
+            <p class="s5-live-sr" id="s5-live-sr" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 6: The route — rightward camera follow gathering four Noctiluca cells -->
+    <section class="s6-track" id="route" aria-labelledby="s6-heading">
+      <div class="s6-stage" id="s6-stage">
+        <div class="s6-inner">
+          <header class="s6-head" id="s6-head">
+            <h2 class="hr-line s6-heading" id="s6-heading">From first call to running on its own</h2>
+          </header>
+
+          <ol class="s6-stops" id="s6-stops">
+            <li class="s6-step s6-step-0" data-step="0">
+              <div class="s6-cell-slot" data-s6-slot="0" aria-hidden="true">
+                <svg class="s6-cell-svg" viewBox="0 0 120 120" width="96" height="96">
+                  <path d="M 60 14 C 82 14, 96 24, 100 38 C 91 40, 89 49, 98 54 C 98 84, 80 106, 56 106 C 30 106, 14 86, 14 60 C 14 34, 34 14, 60 14 Z" fill="rgba(16,66,108,0.14)" stroke="rgba(154,224,250,0.68)" stroke-width="1.3" />
+                  <circle cx="80" cy="45" r="4.5" fill="#d8f4ff" />
+                  <line x1="80" y1="45" x2="34" y2="38" stroke="rgba(130,210,242,0.42)" stroke-width="0.9" />
+                  <line x1="80" y1="45" x2="26" y2="68" stroke="rgba(130,210,242,0.42)" stroke-width="0.9" />
+                  <line x1="80" y1="45" x2="54" y2="96" stroke="rgba(130,210,242,0.38)" stroke-width="0.9" />
+                  <path d="M 92 46 Q 108 38 114 26" fill="none" stroke="rgba(170,232,255,0.65)" stroke-width="1.1" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div class="s6-copy">
+                <p class="s6-step-label">Step 1 of 4</p>
+                <h3 class="s6-name">Understand</h3>
+                <p class="s6-body">We learn how your business works.</p>
+                <p class="s6-outcome"><span class="s6-outcome-prompt">You receive</span><span class="s6-outcome-separator" aria-hidden="true">·</span><span class="s6-outcome-value">A problem summary</span></p>
+              </div>
+            </li>
+
+            <li class="s6-step s6-step-1" data-step="1">
+              <div class="s6-cell-slot" data-s6-slot="1" aria-hidden="true">
+                <svg class="s6-cell-svg" viewBox="0 0 120 120" width="96" height="96">
+                  <path d="M 60 14 C 82 14, 96 24, 100 38 C 91 40, 89 49, 98 54 C 98 84, 80 106, 56 106 C 30 106, 14 86, 14 60 C 14 34, 34 14, 60 14 Z" fill="rgba(16,66,108,0.14)" stroke="rgba(154,224,250,0.68)" stroke-width="1.3" />
+                  <circle cx="80" cy="45" r="4.5" fill="#d8f4ff" />
+                  <circle cx="48" cy="46" r="2.2" fill="#9ee4ff" />
+                  <circle cx="44" cy="68" r="2.2" fill="#9ee4ff" />
+                  <circle cx="62" cy="80" r="2.2" fill="#9ee4ff" />
+                  <path d="M 48 46 Q 42 58 44 68 Q 52 78 62 80" fill="none" stroke="rgba(158,228,255,0.48)" stroke-width="1" />
+                  <path d="M 92 46 Q 108 38 114 26" fill="none" stroke="rgba(170,232,255,0.65)" stroke-width="1.1" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div class="s6-copy">
+                <p class="s6-step-label">Step 2 of 4</p>
+                <h3 class="s6-name">Plan</h3>
+                <p class="s6-body">We decide what is worth building.</p>
+                <p class="s6-outcome"><span class="s6-outcome-prompt">You receive</span><span class="s6-outcome-separator" aria-hidden="true">·</span><span class="s6-outcome-value">A scope and quote</span></p>
+              </div>
+            </li>
+
+            <li class="s6-step s6-step-2" data-step="2">
+              <div class="s6-cell-slot" data-s6-slot="2" aria-hidden="true">
+                <svg class="s6-cell-svg" viewBox="0 0 120 120" width="96" height="96">
+                  <path d="M 60 14 C 82 14, 96 24, 100 38 C 91 40, 89 49, 98 54 C 98 84, 80 106, 56 106 C 30 106, 14 86, 14 60 C 14 34, 34 14, 60 14 Z" fill="rgba(16,66,108,0.14)" stroke="rgba(154,224,250,0.68)" stroke-width="1.3" />
+                  <circle cx="80" cy="45" r="4.5" fill="#d8f4ff" />
+                  <line x1="80" y1="45" x2="38" y2="42" stroke="rgba(158,228,255,0.62)" stroke-width="1.1" />
+                  <line x1="80" y1="45" x2="32" y2="72" stroke="rgba(158,228,255,0.62)" stroke-width="1.1" />
+                  <line x1="80" y1="45" x2="60" y2="92" stroke="rgba(158,228,255,0.62)" stroke-width="1.1" />
+                  <circle cx="38" cy="42" r="2.6" fill="#d8f4ff" />
+                  <circle cx="32" cy="72" r="2.6" fill="#d8f4ff" />
+                  <circle cx="60" cy="92" r="2.6" fill="#d8f4ff" />
+                  <path d="M 92 46 Q 108 38 114 26" fill="none" stroke="rgba(170,232,255,0.65)" stroke-width="1.1" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div class="s6-copy">
+                <p class="s6-step-label">Step 3 of 4</p>
+                <h3 class="s6-name">Build</h3>
+                <p class="s6-body">You see progress as we go.</p>
+                <p class="s6-outcome"><span class="s6-outcome-prompt">You receive</span><span class="s6-outcome-separator" aria-hidden="true">·</span><span class="s6-outcome-value">Working previews</span></p>
+              </div>
+            </li>
+
+            <li class="s6-step s6-step-3" data-step="3">
+              <div class="s6-cell-slot" data-s6-slot="3" aria-hidden="true">
+                <svg class="s6-cell-svg" viewBox="0 0 120 120" width="96" height="96">
+                  <path d="M 60 14 C 82 14, 96 24, 100 38 C 91 40, 89 49, 98 54 C 98 84, 80 106, 56 106 C 30 106, 14 86, 14 60 C 14 34, 34 14, 60 14 Z" fill="rgba(16,66,108,0.16)" stroke="rgba(190,238,255,0.82)" stroke-width="1.4" />
+                  <circle cx="60" cy="60" r="26" fill="none" stroke="rgba(164,228,252,0.42)" stroke-width="1" />
+                  <circle cx="80" cy="45" r="4.8" fill="#e6f8ff" />
+                  <path d="M 92 46 Q 108 38 114 26" fill="none" stroke="rgba(186,238,255,0.72)" stroke-width="1.1" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div class="s6-copy">
+                <p class="s6-step-label">Step 4 of 4</p>
+                <h3 class="s6-name">Hand over</h3>
+                <p class="s6-body">We launch and show your team.</p>
+                <p class="s6-outcome"><span class="s6-outcome-prompt">You receive</span><span class="s6-outcome-separator" aria-hidden="true">·</span><span class="s6-outcome-value">Access and support</span></p>
+              </div>
+            </li>
+          </ol>
+
+          <p class="s6-live-sr" id="s6-live-sr" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 7: The maker — converged light builds the Lightkeeper beside the founder's note -->
+    <section class="s7-track" id="maker" aria-labelledby="s7-heading">
+      <div class="s7-stage" id="s7-stage">
+        <div class="s7-inner">
+          <div class="s7-cell-space" id="s7-cell-space" aria-hidden="true">
+            <img
+              class="s7-art-img"
+              id="s7-art-img"
+              src="./assets/lightkeeper-v2.jpg"
+              alt=""
+              width="864"
+              height="1152"
+              decoding="async"
+            />
+          </div>
+
+          <div class="s7-copy-col" id="s7-copy-col">
+            <p class="s7-label" id="s7-label">The maker</p>
+            <h2 class="hr-line s7-heading" id="s7-heading">
+              <span class="s7-word">You</span>
+              <span class="s7-word">talk</span>
+              <span class="s7-word">to</span>
+              <span class="s7-word">the</span>
+              <span class="s7-word">person</span>
+              <em class="hr-glow-word"><span class="s7-word">building</span> <span class="s7-word">it.</span></em>
+            </h2>
+            <p class="s7-note" id="s7-note">I’m Nikhil, founder of Noctiluca Labs. No sales layer and no handoffs. You explain your problem once, to the person who’ll solve it.</p>
+            <p class="s7-signature" id="s7-signature">
+              <span class="s7-sig-name">Nikhil</span>
+              <span class="s7-sig-role">Founder, Noctiluca Labs</span>
+            </p>
+            <ul class="s7-commitments" id="s7-commitments" aria-label="Commitments">
+              <li class="s7-commit"><span class="s7-dot" aria-hidden="true"></span><span>The first call is free.</span></li>
+              <li class="s7-commit"><span class="s7-dot" aria-hidden="true"></span><span>A written scope and quote before any work starts.</span></li>
+              <li class="s7-commit"><span class="s7-dot" aria-hidden="true"></span><span>A reply within one working day.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 8: Letter over Pre-Dawn Sea (Dawn sunrise happens only upon confirmed send) -->
+    <section class="s8-track" id="contact" aria-labelledby="s8-heading">
+      <div class="s8-stage" id="s8-stage">
+        <div class="s8-dawn-layer" id="s8-dawn-layer">
+          <div class="s8-dawn-note" id="contact-dawn-note" aria-live="polite" hidden>
+            <h2 class="hr-line s8-heading s8-dawn-heading" id="contact-dawn-heading">Got it.</h2>
+            <div class="s8-dawn-links">
+              <button class="s8-back-begin" id="contact-back-begin" type="button">Back to the beginning</button>
+              <button class="s8-back-begin" id="contact-send-another" type="button">Send another message</button>
+              <a class="s8-email-link" href="mailto:magarenikhil748@gmail.com">magarenikhil748@gmail.com</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="s8-inner" id="s8-inner">
+          <div class="s8-intro" id="s8-intro">
+            <h2 class="hr-line s8-heading" id="s8-heading">Tell us what’s<br /><em class="hr-glow-word">slowing you down.</em></h2>
+            <p class="s8-supporting">Plain words are enough. No technical brief needed.</p>
+          </div>
+
+          <div class="s8-form-col" id="s8-form-col">
+            <p class="s8-sr-status" id="contact-live-status" role="status" aria-live="polite"></p>
+            <div class="s8-error-summary" id="contact-error-summary" role="alert" tabindex="-1" hidden></div>
+
+            <form class="s8-form" id="contact-form" action="/api/lead" method="post" novalidate>
+              <div class="s8-form-rows">
+                <div class="s8-pair">
+                  <div class="s8-field" data-s8-field>
+                    <label class="s8-prompt" for="contact-name">Who’s writing?</label>
+                    <div class="s8-line-wrap">
+                      <input
+                        class="s8-line-input"
+                        id="contact-name"
+                        name="name"
+                        type="text"
+                        maxlength="100"
+                        autocomplete="name"
+                        required
+                        aria-required="true"
+                        aria-describedby="contact-name-error"
+                        placeholder="Your name"
+                      />
+                      <span class="s8-caret-spark" aria-hidden="true"></span>
+                    </div>
+                    <p class="s8-field-error" id="contact-name-error" hidden></p>
+                  </div>
+
+                  <div class="s8-field" data-s8-field>
+                    <label class="s8-prompt" for="contact-business">What do you run? <span class="s8-optional">(optional)</span></label>
+                    <div class="s8-line-wrap">
+                      <input
+                        class="s8-line-input"
+                        id="contact-business"
+                        name="business"
+                        type="text"
+                        maxlength="120"
+                        autocomplete="organization"
+                        aria-describedby="contact-business-error"
+                        placeholder="cafe, studio, clinic, homestay…"
+                      />
+                      <span class="s8-caret-spark" aria-hidden="true"></span>
+                    </div>
+                    <p class="s8-field-error" id="contact-business-error" hidden></p>
+                  </div>
+                </div>
+
+                <fieldset class="s8-fieldset" id="contact-interest-group" aria-describedby="contact-interest-error">
+                  <legend class="s8-prompt">Where should we start?</legend>
+                  <div class="s8-choices" id="s8-choices">
+                    <label class="s8-cell-choice" for="interest-seen">
+                      <input class="s8-radio-input" id="interest-seen" type="radio" name="interest" value="seen" />
+                      <span class="s8-cell-frame" aria-hidden="true">
+                        <canvas class="s8-cell-canvas" id="s8-cell-0" width="100" height="100"></canvas>
+                      </span>
+                      <span class="s8-cell-title">Get seen</span>
+                      <span class="s8-cell-sub">online presence</span>
+                    </label>
+
+                    <label class="s8-cell-choice" for="interest-organised">
+                      <input class="s8-radio-input" id="interest-organised" type="radio" name="interest" value="organised" />
+                      <span class="s8-cell-frame" aria-hidden="true">
+                        <canvas class="s8-cell-canvas" id="s8-cell-1" width="100" height="100"></canvas>
+                      </span>
+                      <span class="s8-cell-title">Get organised</span>
+                      <span class="s8-cell-sub">customers and orders</span>
+                    </label>
+
+                    <label class="s8-cell-choice" for="interest-automated">
+                      <input class="s8-radio-input" id="interest-automated" type="radio" name="interest" value="automated" />
+                      <span class="s8-cell-frame" aria-hidden="true">
+                        <canvas class="s8-cell-canvas" id="s8-cell-2" width="100" height="100"></canvas>
+                      </span>
+                      <span class="s8-cell-title">Get automated</span>
+                      <span class="s8-cell-sub">routine work</span>
+                    </label>
+
+                    <label class="s8-spark-choice" for="interest-unsure">
+                      <input class="s8-radio-input" id="interest-unsure" type="radio" name="interest" value="unsure" />
+                      <span class="s8-spark-frame" aria-hidden="true">
+                        <span class="s8-spark-pip"></span>
+                      </span>
+                      <span class="s8-spark-label">Not sure yet</span>
+                    </label>
+                  </div>
+                  <p class="s8-field-error" id="contact-interest-error" hidden></p>
+                </fieldset>
+
+                <div class="s8-field" data-s8-field>
+                  <label class="s8-prompt" for="contact-message">What’s slowing you down?</label>
+                  <div class="s8-line-wrap">
+                    <textarea
+                      class="s8-line-input s8-line-textarea"
+                      id="contact-message"
+                      name="message"
+                      rows="1"
+                      maxlength="2000"
+                      required
+                      aria-required="true"
+                      aria-describedby="contact-message-error"
+                      placeholder="Write a few lines in plain words"
+                    ></textarea>
+                    <span class="s8-caret-spark" aria-hidden="true"></span>
+                  </div>
+                  <p class="s8-field-error" id="contact-message-error" hidden></p>
+                </div>
+
+                <div class="s8-field" data-s8-field>
+                  <label class="s8-prompt" for="contact-contact">Where can we reach you?</label>
+                  <div class="s8-line-wrap">
+                    <input
+                      class="s8-line-input"
+                      id="contact-contact"
+                      name="contact"
+                      type="text"
+                      maxlength="160"
+                      inputmode="email"
+                      autocomplete="email"
+                      enterkeyhint="send"
+                      required
+                      aria-required="true"
+                      aria-describedby="contact-contact-error"
+                      placeholder="Phone number or email"
+                    />
+                    <span class="s8-caret-spark" aria-hidden="true"></span>
+                  </div>
+                  <p class="s8-field-error" id="contact-contact-error" hidden></p>
+                </div>
+              </div>
+
+              <div class="s8-hp" aria-hidden="true">
+                <label for="contact-website">Website</label>
+                <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+
+              <div class="s8-actions">
+                <button class="s8-submit" id="contact-submit" type="submit">
+                  <span class="s8-submit-label">Send it to Nikhil</span>
+                  <svg class="s8-submit-arrow" width="22" height="14" viewBox="0 0 18 12" fill="none" aria-hidden="true">
+                    <path d="M1 6H16.2M11.6 1.4L16.4 6L11.6 10.6" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <a class="s8-whatsapp" href="https://wa.me/919172335894" target="_blank" rel="noopener noreferrer">or message on WhatsApp</a>
+              </div>
+
+              <p class="s8-privacy">Your details go only to Nikhil and are used only to reply. <a class="s8-privacy-link" href="/privacy.html">Privacy notice</a>.</p>
+              <p class="s8-submit-error" id="contact-submit-error" role="alert" aria-live="assertive" hidden></p>
+            </form>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <script type="module" src="./js/main.js"></script>
+  <footer class="site-footer" id="site-footer">
+    <span class="site-footer-brand">Noctiluca Labs</span>
+    <nav class="site-footer-nav" aria-label="Footer">
+      <a class="site-footer-link" href="/privacy.html">Privacy</a>
+      <a class="site-footer-link" href="https://wa.me/919172335894" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a class="site-footer-link" href="mailto:magarenikhil748@gmail.com">magarenikhil748@gmail.com</a>
+      <a class="site-footer-link" href="#hr-track">Back to top</a>
+    </nav>
+  </footer>
+
+  <script defer src="./js/vendor/gsap.min.js"></script>
+  <script defer src="./js/vendor/ScrollTrigger.min.js"></script>
+  <script type="module" src="./js/hero-main.js"></script>
 </body>
 </html>

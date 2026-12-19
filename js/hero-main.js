@@ -14,10 +14,21 @@ function remapSceneMotion(p, start = 0.08, end = 0.80) {
   return clamp((p - start) / Math.max(1e-4, end - start), 0, 1);
 }
 
-const isProductionRoot = window.location.pathname === '/' || window.location.pathname === '/index.html';
+function isLocalDebugHost() {
+  const h = (window.location.hostname || '').toLowerCase();
+  if (h === 'localhost' || h === '127.0.0.1' || h === '[::1]') return true;
+  if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  const m172 = h.match(/^172\.(\d{1,2})\.\d{1,3}\.\d{1,3}$/);
+  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
+  return false;
+}
+
+const allowDebugParams = isLocalDebugHost();
+const isProductionRoot = true;
 
 function resolveId() {
-  if (isProductionRoot) return 2; // Locked winner: /h2 Starlit Ridge
+  if (!allowDebugParams) return 2; // Locked winner: Starlit Ridge
   const m = window.location.pathname.match(/^\/h([1-4])\/?$/);
   if (m) return Number(m[1]);
   const q = Number(new URLSearchParams(window.location.search).get('h'));
@@ -371,9 +382,14 @@ function setupContactForm() {
   const submitLabel = submitBtn?.querySelector('.s8-submit-label');
   const errorSummary = document.getElementById('contact-error-summary');
   const submitError = document.getElementById('contact-submit-error');
+  const liveStatus = document.getElementById('contact-live-status');
   const dawnHeading = document.getElementById('contact-dawn-heading');
   const backBeginBtn = document.getElementById('contact-back-begin');
   const sendAnotherBtn = document.getElementById('contact-send-another');
+
+  const announceStatus = (msg) => {
+    if (liveStatus) liveStatus.textContent = msg || '';
+  };
 
   const nameErr = document.getElementById('contact-name-error');
   const businessErr = document.getElementById('contact-business-error');
@@ -530,7 +546,7 @@ function setupContactForm() {
       a.textContent = f.prompt;
       a.addEventListener('click', (e) => {
         e.preventDefault();
-        document.getElementById(f.targetId)?.focus();
+        document.getElementById(f.targetId)?.focus({ preventScroll: false });
       });
       li.appendChild(a);
       list.appendChild(li);
@@ -624,8 +640,10 @@ function setupContactForm() {
         const em = document.createElement('em');
         em.textContent = `${cleanName}.`;
         dawnHeading.append(em, ' I’ll reply within one working day.');
+        announceStatus(`Got it, ${cleanName}. I’ll reply within one working day.`);
       } else {
         dawnHeading.textContent = 'Got it.';
+        announceStatus('Got it.');
       }
     }
 
@@ -728,8 +746,8 @@ function setupContactForm() {
     }
   }, { passive: true });
 
-  const previewParams = new URLSearchParams(window.location.search);
-  if (previewParams.get('dawn') === '1') {
+  const previewParams = allowDebugParams ? new URLSearchParams(window.location.search) : null;
+  if (previewParams && previewParams.get('dawn') === '1') {
     previewDawn = true;
     hasSent = true;
     previewCamHero = previewParams.get('cam') === 'hero';
@@ -765,11 +783,19 @@ function setupContactForm() {
 
     if (failures.length) {
       renderErrorSummary(failures);
+      announceStatus(`Please check ${failures.length} field${failures.length > 1 ? 's' : ''} before sending.`);
       if (errorSummary) {
-        const er = errorSummary.getBoundingClientRect();
-        const inView = er.top >= 64 && er.bottom <= window.innerHeight;
-        errorSummary.focus(inView ? { preventScroll: true } : undefined);
+        errorSummary.focus({ preventScroll: false });
       }
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (submitError) {
+        submitError.textContent = 'You appear to be offline. Your words are still here — reconnect to send, or message on WhatsApp or email.';
+        submitError.hidden = false;
+      }
+      announceStatus('You appear to be offline. Your words are still here.');
       return;
     }
 
@@ -787,14 +813,20 @@ function setupContactForm() {
     isSubmitting = true;
     contactForm.setAttribute('aria-busy', 'true');
     if (submitLabel) submitLabel.textContent = 'Sending...';
+    announceStatus('Sending your message.');
     const formControls = Array.from(contactForm.elements);
     formControls.forEach((el) => { el.disabled = true; });
+    if (submitBtn) submitBtn.disabled = true;
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 12000);
 
     try {
       const res = await fetch('/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: controller.signal
       });
       const body = await res.json().catch(() => null);
 
@@ -806,9 +838,16 @@ function setupContactForm() {
         });
         if (serverFailures.length) {
           renderErrorSummary(serverFailures);
-          if (errorSummary) errorSummary.focus({ preventScroll: true });
+          announceStatus(`Please check ${serverFailures.length} field${serverFailures.length > 1 ? 's' : ''} before sending.`);
+          if (errorSummary) errorSummary.focus({ preventScroll: false });
           return;
         }
+      }
+
+      if (res.status === 429) {
+        const rateErr = new Error('Too many requests');
+        rateErr.code = 429;
+        throw rateErr;
       }
 
       if (!res.ok || !body || body.ok !== true) {
@@ -817,15 +856,26 @@ function setupContactForm() {
 
       hasSent = true;
       applyDawnState({ name: body.name ?? payload.name, interest: pickedInterest, animate: true });
-    } catch {
+    } catch (err) {
       if (submitError) {
-        submitError.textContent = 'That didn’t go through. Your words are still here. You can message on WhatsApp instead.';
+        if (err?.code === 429) {
+          submitError.textContent = 'Too many messages from this connection. Please use WhatsApp or email.';
+        } else if (err?.name === 'AbortError') {
+          submitError.textContent = 'That took too long and timed out. Your words are still here — please try again, or message on WhatsApp or email.';
+        } else if ((typeof navigator !== 'undefined' && navigator.onLine === false) || err?.name === 'TypeError') {
+          submitError.textContent = 'You appear to be offline or the connection dropped. Your words are still here — please check your connection and try again, or message on WhatsApp or email.';
+        } else {
+          submitError.textContent = 'That didn’t go through. Your words are still here. You can message on WhatsApp instead.';
+        }
         submitError.hidden = false;
+        announceStatus(submitError.textContent);
       }
     } finally {
+      window.clearTimeout(timeoutId);
       isSubmitting = false;
       contactForm.removeAttribute('aria-busy');
       formControls.forEach((el) => { el.disabled = false; });
+      if (submitBtn) submitBtn.disabled = false;
       if (submitLabel) submitLabel.textContent = 'Send it to Nikhil';
     }
   });
@@ -870,6 +920,7 @@ function buildWorkGrid() {
     img.alt = proj.alt;
     img.width = proj.width;
     img.height = proj.height;
+    img.loading = 'lazy';
     img.decoding = 'async';
     wrap.appendChild(img);
 
@@ -933,18 +984,18 @@ const WINDOWS = [
 
 function applyVariant(v) {
   active = v;
-  caption.textContent = v.label;
+  if (caption) caption.textContent = v.label;
   document.title = isProductionRoot
     ? 'Noctiluca Labs — Your business, running without you chasing it'
     : `Noctiluca Labs — ${v.label}`;
   if (isProductionRoot) {
     if (switchNav) switchNav.style.display = 'none';
     if (navBar) navBar.style.display = 'flex';
-    caption.style.display = 'none';
+    if (caption) caption.style.display = 'none';
   } else {
     if (switchNav) switchNav.style.display = 'flex';
     if (navBar) navBar.style.display = 'none';
-    caption.style.display = 'block';
+    if (caption) caption.style.display = 'block';
   }
   navLinks.forEach((a) => a.classList.toggle('is-active', Number(a.dataset.ver) === v.id));
   if (ocean) ocean.setVariant(v);
@@ -1758,7 +1809,7 @@ let lastHdrScrolled = null;
 let lastBodyInView8 = null;
 let s8MobileFrame = 0;
 const s8MobileDtAcc = [0, 0, 0];
-const isPerfMode = new URLSearchParams(window.location.search).get('perf') === '1';
+const isPerfMode = allowDebugParams && new URLSearchParams(window.location.search).get('perf') === '1';
 const perfLog = isPerfMode ? [] : null;
 const perfBoundaryLog = isPerfMode ? [] : null;
 
@@ -2257,8 +2308,17 @@ function init() {
       ocean = createHeroOcean(canvas, { isMobile, initialVariant: active });
       const fb = stage.querySelector('.hr-fallback');
       if (fb) fb.style.opacity = '0';
+      if (canvas) {
+        canvas.addEventListener('webglcontextlost', (ev) => {
+          ev.preventDefault();
+          ocean = null;
+          document.body.classList.add('no-webgl');
+          if (fb) fb.style.opacity = '1';
+          if (fbGlow) fbGlow.style.opacity = '1';
+          onScrollSync();
+        });
+      }
     } catch (err) {
-      console.warn('Noctiluca Labs hero: WebGL unavailable.', err);
       document.body.classList.add('no-webgl');
     }
     handleResize();

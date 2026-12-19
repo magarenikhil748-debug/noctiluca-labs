@@ -29,6 +29,28 @@ function escapeHtml(text) {
     .replace(/'/g, '&#39;');
 }
 
+function isAllowedHost(hostHeader) {
+  if (!hostHeader) return false;
+  const hostname = hostHeader.split(':')[0].trim().toLowerCase();
+  if (!hostname) return false;
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') return true;
+  if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)) return true;
+  if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname)) return true;
+  const m172 = hostname.match(/^172\.(\d{1,2})\.\d{1,3}\.\d{1,3}$/);
+  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
+  if (hostname === 'noctiluca-labs.vercel.app' || hostname === 'noctilucalabs.in' || hostname === 'www.noctilucalabs.in' || hostname === 'noctiluca.in' || hostname === 'www.noctiluca.in') return true;
+  if (/^noctiluca-labs(?:-[a-z0-9-]+)*\.vercel\.app$/.test(hostname)) return true;
+  const envHosts = [
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_URL,
+    process.env.SITE_HOST
+  ]
+    .filter(Boolean)
+    .map((h) => String(h).trim().toLowerCase().split(':')[0]);
+  return envHosts.includes(hostname);
+}
+
 function isSameOrigin(req) {
   const secFetchSite = String(req.headers['sec-fetch-site'] || '').trim().toLowerCase();
   if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
@@ -37,12 +59,13 @@ function isSameOrigin(req) {
 
   const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '');
   const expectedHost = rawHost.split(',')[0].trim().toLowerCase();
-  if (!expectedHost) return false;
+  if (!isAllowedHost(expectedHost)) return false;
 
   const origin = req.headers.origin;
   if (origin) {
     try {
-      return new URL(String(origin)).host.toLowerCase() === expectedHost;
+      const originHost = new URL(String(origin)).host.toLowerCase();
+      return originHost === expectedHost && isAllowedHost(originHost);
     } catch {
       return false;
     }
@@ -51,7 +74,8 @@ function isSameOrigin(req) {
   const referer = req.headers.referer;
   if (referer) {
     try {
-      return new URL(String(referer)).host.toLowerCase() === expectedHost;
+      const refHost = new URL(String(referer)).host.toLowerCase();
+      return refHost === expectedHost && isAllowedHost(refHost);
     } catch {
       return false;
     }
@@ -268,20 +292,21 @@ function sendHtmlStatus(res, statusCode, heading, items = []) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Noctiluca Labs</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/css/hero.css" />
-  <style>
-    body { background: #020812; color: #f4f7f9; font-family: 'Gelasio', Georgia, serif; margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 2rem 1.5rem; }
-    main { max-width: 34rem; width: 100%; }
-    h1 { font-weight: 400; font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.25; margin: 0 0 1rem; }
-    ul { margin: 0 0 1.4rem; padding-left: 1.25rem; color: #f6b49d; line-height: 1.65; font-size: 1.0625rem; }
-    a { color: #f4f8fc; text-decoration: underline; text-decoration-color: rgba(255, 184, 119, 0.7); text-underline-offset: 0.28em; font-size: 1.0625rem; }
-  </style>
+  <link rel="stylesheet" href="/css/pages.css" />
 </head>
-<body>
-  <main>
-    <h1>${escapeHtml(heading)}</h1>
-    ${listHtml}
-    <p><a href="/hero.html#contact">Return to the form</a> · <a href="https://wa.me/919172335894">or message on WhatsApp</a></p>
+<body class="nl-page">
+  <main class="nl-page-main">
+    <div class="nl-page-prose">
+      <h1 class="hr-line nl-page-title">${escapeHtml(heading)}</h1>
+      ${listHtml}
+      <div class="nl-page-actions">
+        <a class="nl-page-link" href="/#contact">Return to the form</a>
+        <a class="nl-page-link" href="https://wa.me/919172335894" target="_blank" rel="noopener noreferrer">or message on WhatsApp</a>
+        <a class="nl-page-link" href="/privacy.html">Privacy notice</a>
+      </div>
+    </div>
   </main>
 </body>
 </html>`;
