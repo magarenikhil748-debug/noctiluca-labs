@@ -44,7 +44,7 @@ export function findHeroStackCrest() {
   return best;
 }
 
-export const DAWN_SUN_DIR = normalize3([0.20, 0.135, -0.970]);
+export const DAWN_SUN_DIR = normalize3([0.24, 0.088, -0.967]);
 function computeHeroCamera(progress, time, px, py, isMobile, dawn = 0, preDawn = 0) {
   const p = clamp(progress, 0, 1);
   const moveT = smoothstep(0.0, 0.72, p);
@@ -53,6 +53,17 @@ function computeHeroCamera(progress, time, px, py, isMobile, dawn = 0, preDawn =
   const swayX = Math.sin(time * 0.20) * 0.36 + px * 1.1;
   const swayY = Math.cos(time * 0.16) * 0.18 - py * 0.5;
   const m = isMobile ? [0.0, 2.0, 5.0] : [0.0, 0.0, 0.0];
+
+  const heroEye0 = [
+    -8.0 + m[0] + swayX,
+    8.6 + m[1] + swayY,
+    39.0 + m[2]
+  ];
+  const heroTarget0 = [
+    6.0 + swayX * 0.2,
+    0.6,
+    -46.0
+  ];
 
   let eye = [
     lerp(-8.0, -4.5, moveT) + m[0] + swayX,
@@ -83,44 +94,42 @@ function computeHeroCamera(progress, time, px, py, isMobile, dawn = 0, preDawn =
       ? [18.5 + swayX * 0.08, -26.5, -48.0]
       : [10.0 + swayX * 0.10, -19.5, -48.0];
 
+    const surfHideNight = 1.0; // preserved; gated on uPreDawn/uDawn inside pd branch
     if (pd > 0.001) {
       const pdE = pd * pd * (3 - 2 * pd);
-      const riseLook = Math.sin(pdE * Math.PI) * 2.2;
+      const yPhase = smoothstep(0.08, 0.62, pd);
+      const zPhase = smoothstep(0.05, 0.86, pd);
+      const lookPhase = smoothstep(0.12, 0.88, pd);
+      const riseLook = Math.sin(lookPhase * Math.PI) * 1.4;
       eye = [
-        lerp(-1.0, pdEye[0], pdE),
-        lerp(-5.4, pdEye[1], pdE),
-        lerp(-4.0, pdEye[2], pdE)
+        lerp(-1.0, pdEye[0], zPhase),
+        lerp(-5.4, pdEye[1], yPhase),
+        lerp(-4.0, pdEye[2], zPhase)
       ];
       target = [
-        lerp(1.0, pdTarget[0], pdE),
-        lerp(2.2, pdTarget[1], pdE) + riseLook,
-        lerp(-44.0, pdTarget[2], pdE)
+        lerp(1.0, pdTarget[0], lookPhase),
+        lerp(2.2, pdTarget[1], yPhase) + riseLook,
+        lerp(-44.0, pdTarget[2], zPhase)
       ];
-      effDive = Math.min(effDive, 1.0 - smoothstep(0.06, 0.56, pd));
+      effDive = Math.min(effDive, 1.0 - smoothstep(0.02, 0.42, pd));
     }
 
     if (d > 0.001) {
       const riseE = d * d * (3 - 2 * d);
-      const dawnEye = isMobile
-        ? [-7.2 + swayX * 0.40, 9.6 + swayY * 0.30, 40.5]
-        : [-7.2 + swayX * 0.55, 7.6 + swayY * 0.45, 35.5];
-      const dawnTarget = isMobile
-        ? [14.0 + swayX * 0.10, 2.2, -48.0]
-        : [6.2 + swayX * 0.15, 2.2, -48.0];
-      const startEye = pd > 0.001 ? eye : pdEye;
-      const startTarget = pd > 0.001 ? target : pdTarget;
-      const tiltUp = Math.sin(riseE * Math.PI) * 1.4;
+      // Dawn uses the EXACT Hero scroll-0 camera framing & horizon height
+      const startEye = pd > 0.001 ? eye : heroEye0;
+      const startTarget = pd > 0.001 ? target : heroTarget0;
       eye = [
-        lerp(startEye[0], dawnEye[0], riseE),
-        lerp(startEye[1], dawnEye[1], riseE),
-        lerp(startEye[2], dawnEye[2], riseE)
+        lerp(startEye[0], heroEye0[0], riseE),
+        lerp(startEye[1], heroEye0[1], riseE),
+        lerp(startEye[2], heroEye0[2], riseE)
       ];
       target = [
-        lerp(startTarget[0], dawnTarget[0], riseE),
-        lerp(startTarget[1], dawnTarget[1], riseE) + tiltUp,
-        lerp(startTarget[2], dawnTarget[2], riseE)
+        lerp(startTarget[0], heroTarget0[0], riseE),
+        lerp(startTarget[1], heroTarget0[1], riseE),
+        lerp(startTarget[2], heroTarget0[2], riseE)
       ];
-      effDive = Math.min(effDive, 1.0 - smoothstep(0.02, 0.38, d));
+      effDive = effDive * (1.0 - smoothstep(0.0, 0.35, d));
     }
   }
 
@@ -380,112 +389,118 @@ const SKY_FRAG = `
     float elev = clamp(dir.y, -0.5, 1.0);
     float horizon = exp(-pow(max(elev, 0.0) / 0.16, 1.15));
 
-    // Exact /c3 midnight gradient
-    vec3 zenith = vec3(0.010, 0.018, 0.032);
-    vec3 midSky = vec3(0.028, 0.044, 0.068);
-    vec3 hazeCol = vec3(0.072, 0.095, 0.125);
-    vec3 col = mix(zenith, midSky, smoothstep(0.55, 0.08, elev));
-    col = mix(col, hazeCol, horizon * 0.78);
+    vec3 col = vec3(0.0);
+    bool skipNightSky = (uPreDawn >= 0.64 && uDawn <= 0.001) || (uDiveT >= 0.94 && uDawn <= 0.001);
+    if (!skipNightSky) {
+      // Exact /c3 midnight gradient
+      vec3 zenith = vec3(0.010, 0.018, 0.032);
+      vec3 midSky = vec3(0.028, 0.044, 0.068);
+      vec3 hazeCol = vec3(0.072, 0.095, 0.125);
+      col = mix(zenith, midSky, smoothstep(0.55, 0.08, elev));
+      col = mix(col, hazeCol, horizon * 0.78);
 
-    vec3 moonDir = normalize(vec3(-0.38, 0.36, -0.85));
-    float moonGlow = pow(max(dot(dir, moonDir), 0.0), 5.0);
-    col += vec3(0.11, 0.14, 0.18) * moonGlow * smoothstep(-0.02, 0.18, elev);
+      vec3 moonDir = normalize(vec3(-0.38, 0.36, -0.85));
+      float moonGlow = pow(max(dot(dir, moonDir), 0.0), 5.0);
+      col += vec3(0.11, 0.14, 0.18) * moonGlow * smoothstep(-0.02, 0.18, elev);
 
-    float warmMask = smoothstep(0.24, 0.88, dir.x) * exp(-pow((dir.y - 0.14) / 0.11, 2.0)) * smoothstep(0.20, -0.35, dir.z);
-    col += vec3(0.14, 0.09, 0.038) * warmMask * 0.67;
+      float warmMask = smoothstep(0.24, 0.88, dir.x) * exp(-pow((dir.y - 0.14) / 0.11, 2.0)) * smoothstep(0.20, -0.35, dir.z);
+      col += vec3(0.14, 0.09, 0.038) * warmMask * 0.67;
 
-    if (dir.y > -0.04) {
-      float cloudH = 1.0 / max(dir.y + 0.14, 0.12);
-      vec2 cuv = dir.xz * cloudH * 0.32;
-      vec2 wind1 = vec2(uTime * 0.009, -uTime * 0.005);
-      vec2 wind2 = vec2(uTime * 0.005, -uTime * 0.002);
+      if (dir.y > -0.04) {
+        float cloudH = 1.0 / max(dir.y + 0.14, 0.12);
+        vec2 cuv = dir.xz * cloudH * 0.32;
+        vec2 wind1 = vec2(uTime * 0.009, -uTime * 0.005);
+        vec2 wind2 = vec2(uTime * 0.005, -uTime * 0.002);
 
-      float n1 = fbm(cuv * 1.08 + wind1);
-      float n2 = fbm(cuv * 2.35 + wind2 + vec2(n1 * 0.75, -n1 * 0.45));
-      float cloudCover = (uMode > 0.5 && uMode < 1.5) ? 0.44 : 0.35; // slightly clearer sky on /h2 Starlit Ridge!
-      float cloudDensity = smoothstep(cloudCover, 0.80, n1 * 0.70 + n2 * 0.36);
-      cloudDensity *= smoothstep(-0.02, 0.10, dir.y) * smoothstep(0.95, 0.22, elev);
+        float n1 = fbm(cuv * 1.08 + wind1);
+        float n2 = fbm(cuv * 2.35 + wind2 + vec2(n1 * 0.75, -n1 * 0.45));
+        float cloudCover = (uMode > 0.5 && uMode < 1.5) ? 0.44 : 0.35; // slightly clearer sky on /h2 Starlit Ridge!
+        float cloudDensity = smoothstep(cloudCover, 0.80, n1 * 0.70 + n2 * 0.36);
+        cloudDensity *= smoothstep(-0.02, 0.10, dir.y) * smoothstep(0.95, 0.22, elev);
 
-      float ridge = fbm(cuv * 1.28 + wind1 + vec2(-0.18, -0.14));
-      float cloudLight = clamp(0.32 + (n1 - ridge) * 2.8 + moonGlow * 0.50, 0.0, 1.0);
-      vec3 cDark = vec3(0.018, 0.026, 0.038);
-      vec3 cLit  = vec3(0.18, 0.195, 0.215);
-      vec3 cloudCol = mix(cDark, cLit, cloudLight) + vec3(0.16, 0.10, 0.04) * warmMask * cloudLight;
+        float ridge = fbm(cuv * 1.28 + wind1 + vec2(-0.18, -0.14));
+        float cloudLight = clamp(0.32 + (n1 - ridge) * 2.8 + moonGlow * 0.50, 0.0, 1.0);
+        vec3 cDark = vec3(0.018, 0.026, 0.038);
+        vec3 cLit  = vec3(0.18, 0.195, 0.215);
+        vec3 cloudCol = mix(cDark, cLit, cloudLight) + vec3(0.16, 0.10, 0.04) * warmMask * cloudLight;
 
-      // Distant sheet lightning illuminating the storm clouds from within (/h3 & /h4)!
-      if (uLightning > 0.005 && uMode > 1.5) {
-        float stormZone = smoothstep(-0.10, 0.52, dir.x) * exp(-pow((dir.y - 0.16) / 0.18, 2.0)) * smoothstep(0.25, -0.45, dir.z);
-        vec3 flashCol = vec3(0.46, 0.68, 0.96);
-        cloudCol += flashCol * uLightning * stormZone * (0.35 + 0.85 * (1.0 - n1)) * (uMode < 2.5 ? 1.15 : 0.72);
-        col += flashCol * uLightning * stormZone * 0.22;
-      }
+        // Distant sheet lightning illuminating the storm clouds from within (/h3 & /h4)!
+        if (uLightning > 0.005 && uMode > 1.5) {
+          float stormZone = smoothstep(-0.10, 0.52, dir.x) * exp(-pow((dir.y - 0.16) / 0.18, 2.0)) * smoothstep(0.25, -0.45, dir.z);
+          vec3 flashCol = vec3(0.46, 0.68, 0.96);
+          cloudCol += flashCol * uLightning * stormZone * (0.35 + 0.85 * (1.0 - n1)) * (uMode < 2.5 ? 1.15 : 0.72);
+          col += flashCol * uLightning * stormZone * 0.22;
+        }
 
-      float leftCalm = smoothstep(-0.45, 0.35, vNdc.x) * 0.32 + 0.68;
-      cloudCol *= mix(0.66, 1.0, leftCalm);
+        float leftCalm = smoothstep(-0.45, 0.35, vNdc.x) * 0.32 + 0.68;
+        cloudCol *= mix(0.66, 1.0, leftCalm);
 
-      float bloom = smoothstep(0.14, 0.70, uProgress) * (1.0 - uDiveT * 0.85);
-      cloudCol += vec3(0.010, 0.068, 0.105) * bloom * horizon * (0.35 + 0.65 * n2);
+        float bloom = smoothstep(0.14, 0.70, uProgress) * (1.0 - uDiveT * 0.85);
+        cloudCol += vec3(0.010, 0.068, 0.105) * bloom * horizon * (0.35 + 0.65 * n2);
 
-      col = mix(col, cloudCol, cloudDensity * ((uMode > 0.5 && uMode < 1.5) ? 0.60 : 0.82));
+        col = mix(col, cloudCol, cloudDensity * ((uMode > 0.5 && uMode < 1.5) ? 0.60 : 0.82));
 
-      // Distant crisp lightning fork tucked behind the storm headland on /h3
-      if (uMode > 1.5 && uMode < 2.5 && uLightning > 0.12 && dir.z < -0.2) {
-        vec2 bUv = vec2(dir.x, dir.y);
-        float seed = floor(uTime / 7.2);
-        float b = bolt(bUv, seed);
-        col += vec3(0.76, 0.89, 1.0) * b * uLightning * 1.4;
-      }
+        // Distant crisp lightning fork tucked behind the storm headland on /h3
+        if (uMode > 1.5 && uMode < 2.5 && uLightning > 0.12 && dir.z < -0.2) {
+          vec2 bUv = vec2(dir.x, dir.y);
+          float seed = floor(uTime / 7.2);
+          float b = bolt(bUv, seed);
+          col += vec3(0.76, 0.89, 1.0) * b * uLightning * 1.4;
+        }
 
-      // Starfield layers: subtle baseline on /h1, richer multi-magnitude night sky on /h2 & /h4!
-      float starMult = (uMode > 0.5 && uMode < 1.5) ? 2.4 : (uMode > 2.5 ? 1.85 : 1.0);
-      float skyClear = (uMode > 0.5 && uMode < 1.5) ? (1.0 - cloudDensity * 0.55) : (1.0 - cloudDensity * 0.85);
-      // Keep stars gently calmer behind left headline text
-      float textCalm = mix(0.58, 1.0, smoothstep(-0.4, 0.35, vNdc.x));
+        // Starfield layers: subtle baseline on /h1, richer multi-magnitude night sky on /h2 & /h4!
+        float starMult = (uMode > 0.5 && uMode < 1.5) ? 2.4 : (uMode > 2.5 ? 1.85 : 1.0);
+        float skyClear = (uMode > 0.5 && uMode < 1.5) ? (1.0 - cloudDensity * 0.55) : (1.0 - cloudDensity * 0.85);
+        // Keep stars gently calmer behind left headline text
+        float textCalm = mix(0.58, 1.0, smoothstep(-0.4, 0.35, vNdc.x));
 
-      vec2 suv1 = dir.xz / max(dir.y + 0.24, 0.22) * 44.0;
-      vec2 cell1 = floor(suv1);
-      vec2 f1 = fract(suv1) - 0.5;
-      float h1 = hash(cell1);
-      float thresh1 = (uMode > 0.5 && uMode < 1.5) ? 0.946 : (uMode > 2.5 ? 0.958 : 0.978);
-      if (h1 > thresh1) {
-        vec2 off = (vec2(hash(cell1 + 7.1), hash(cell1 + 13.7)) - 0.5) * 0.58;
-        float twinkle = 0.68 + 0.32 * sin(uTime * (1.2 + h1 * 4.2) + h1 * 72.0);
-        float star = smoothstep(0.11, 0.0, length(f1 - off)) * twinkle * skyClear * smoothstep(0.03, 0.18, dir.y) * textCalm;
-        vec3 sTint = h1 > 0.985 ? vec3(0.84, 0.94, 1.0) : vec3(0.95, 0.93, 0.90);
-        col += sTint * star * 0.68 * starMult;
-      }
+        vec2 suv1 = dir.xz / max(dir.y + 0.24, 0.22) * 44.0;
+        vec2 cell1 = floor(suv1);
+        vec2 f1 = fract(suv1) - 0.5;
+        float h1 = hash(cell1);
+        float thresh1 = (uMode > 0.5 && uMode < 1.5) ? 0.946 : (uMode > 2.5 ? 0.958 : 0.978);
+        if (h1 > thresh1) {
+          vec2 off = (vec2(hash(cell1 + 7.1), hash(cell1 + 13.7)) - 0.5) * 0.58;
+          float twinkle = 0.68 + 0.32 * sin(uTime * (1.2 + h1 * 4.2) + h1 * 72.0);
+          float star = smoothstep(0.11, 0.0, length(f1 - off)) * twinkle * skyClear * smoothstep(0.03, 0.18, dir.y) * textCalm;
+          vec3 sTint = h1 > 0.985 ? vec3(0.84, 0.94, 1.0) : vec3(0.95, 0.93, 0.90);
+          col += sTint * star * 0.68 * starMult;
+        }
 
-      // Fine secondary micro-stars strictly on /h2 & /h4
-      if ((uMode > 0.5 && uMode < 1.5) || uMode > 2.5) {
-        vec2 suv2 = dir.xz / max(dir.y + 0.22, 0.20) * 86.0;
-        vec2 cell2 = floor(suv2);
-        vec2 f2 = fract(suv2) - 0.5;
-        float h2 = hash(cell2 + 31.4);
-        if (h2 > 0.962) {
-          vec2 off2 = (vec2(hash(cell2 + 3.2), hash(cell2 + 9.8)) - 0.5) * 0.54;
-          float tw2 = 0.6 + 0.4 * sin(uTime * (1.8 + h2 * 3.5) + h2 * 40.0);
-          float s2 = smoothstep(0.09, 0.0, length(f2 - off2)) * tw2 * skyClear * smoothstep(0.04, 0.22, dir.y) * textCalm;
-          col += vec3(0.78, 0.88, 1.0) * s2 * 0.58;
+        // Fine secondary micro-stars strictly on /h2 & /h4
+        if ((uMode > 0.5 && uMode < 1.5) || uMode > 2.5) {
+          vec2 suv2 = dir.xz / max(dir.y + 0.22, 0.20) * 86.0;
+          vec2 cell2 = floor(suv2);
+          vec2 f2 = fract(suv2) - 0.5;
+          float h2 = hash(cell2 + 31.4);
+          if (h2 > 0.962) {
+            vec2 off2 = (vec2(hash(cell2 + 3.2), hash(cell2 + 9.8)) - 0.5) * 0.54;
+            float tw2 = 0.6 + 0.4 * sin(uTime * (1.8 + h2 * 3.5) + h2 * 40.0);
+            float s2 = smoothstep(0.09, 0.0, length(f2 - off2)) * tw2 * skyClear * smoothstep(0.04, 0.22, dir.y) * textCalm;
+            col += vec3(0.78, 0.88, 1.0) * s2 * 0.58;
+          }
         }
       }
-    }
 
-    // Exact /c3 understated warm pinpoint coastal beacon right on headland crest
-    float surfHideNight = 1.0 - smoothstep(0.05, 0.65, max(uPreDawn, uDawn));
-    if (uDiveT < 0.35 && surfHideNight > 0.005) {
-      vec3 bDir = normalize(uBeaconPos - uCamEye);
-      float dotB = max(dot(dir, bDir), 0.0);
-      float pulse = 0.76 + 0.24 * sin(uTime * 1.25);
-      col += vec3(1.0, 0.88, 0.64) * pow(dotB, 28000.0) * 2.25 * pulse * surfHideNight;
-      col += vec3(0.95, 0.68, 0.34) * (pow(dotB, 1400.0) * 0.30 + pow(dotB, 110.0) * 0.048) * pulse * surfHideNight;
-    }
+      // Exact /c3 understated warm pinpoint coastal beacon right on headland crest
+      float surfHideNight = 1.0 - smoothstep(0.05, 0.65, max(uPreDawn, uDawn));
+      if (uDiveT < 0.35 && surfHideNight > 0.005) {
+        vec3 bDir = normalize(uBeaconPos - uCamEye);
+        float dotB = max(dot(dir, bDir), 0.0);
+        float pulse = 0.76 + 0.24 * sin(uTime * 1.25);
+        col += vec3(1.0, 0.88, 0.64) * pow(dotB, 28000.0) * 2.25 * pulse * surfHideNight;
+        col += vec3(0.95, 0.68, 0.34) * (pow(dotB, 1400.0) * 0.30 + pow(dotB, 110.0) * 0.048) * pulse * surfHideNight;
+      }
 
-    if (dir.y < 0.0) {
-      col = mix(col, vec3(0.008, 0.020, 0.036), smoothstep(0.0, -0.06, dir.y));
+      if (dir.y < 0.0) {
+        vec3 belowHoriz = mix(vec3(0.008, 0.020, 0.036), vec3(0.036, 0.086, 0.172), smoothstep(0.02, 0.55, uPreDawn));
+        col = mix(col, belowHoriz, smoothstep(0.0, -0.06, dir.y));
+      }
     }
 
     if (uPreDawn > 0.001 && uDawn < 0.999) {
-      float pdMask = smoothstep(0.05, 0.85, uPreDawn) * (1.0 - smoothstep(0.0, 0.85, uDawn));
+      float pdMask = smoothstep(0.02, 0.62, uPreDawn) * (1.0 - smoothstep(0.0, 0.85, uDawn));
+      float warmRimFade = smoothstep(0.32, 0.86, uPreDawn) * (1.0 - smoothstep(0.0, 0.85, uDawn));
       vec3 pdZenith = vec3(0.016, 0.038, 0.088);
       vec3 pdMid    = vec3(0.026, 0.060, 0.128);
       vec3 pdHorizBase = vec3(0.036, 0.086, 0.172);
@@ -494,16 +509,16 @@ const SKY_FRAG = `
       float eSafe = max(elev, 0.0001);
       vec3 skyPD = mix(pdZenith, pdMid, smoothstep(0.32, 0.04, elev));
       skyPD = mix(skyPD, pdHorizBase, exp(-pow(eSafe / 0.095, 1.25)));
-      // Widen & soften pre-dawn horizon glow by ~30% (stays the ONLY warm light on screen; zero change to horizon position or palette!)
+      // Widen & soften pre-dawn horizon glow after emerging above the water surface
       float horizFadeX = 0.42 + 0.58 * smoothstep(-0.62, 0.32, dir.x);
       float lineElev = max(abs(dir.y + 0.004), 0.0001);
       float thinLine = exp(-pow(lineElev / 0.0102, 1.22)) * smoothstep(-0.026, -0.003, dir.y) * horizFadeX;
-      skyPD += warmPeach * thinLine * (0.37 * warmBoost);
+      skyPD += warmPeach * thinLine * (0.37 * warmBoost) * warmRimFade;
       // One wider, softer faint amber glow on the horizon behind the headland saddle
       float saddleGlow = smoothstep(-0.10, 0.36, dir.x) * smoothstep(0.88, 0.18, dir.x)
                        * exp(-pow(eSafe / 0.045, 1.35)) * smoothstep(0.25, -0.45, dir.z)
                        * smoothstep(-0.022, 0.002, dir.y);
-      skyPD += warmPeach * saddleGlow * (0.26 * warmBoost);
+      skyPD += warmPeach * saddleGlow * (0.26 * warmBoost) * warmRimFade;
       // Few quiet stars clearly legible in the dark navy sky above the headland silhouettes
       vec2 suvPD = dir.xz / max(dir.y + 0.15, 0.15) * 30.0;
       vec2 cellPD = floor(suvPD);
@@ -514,7 +529,7 @@ const SKY_FRAG = `
         float twPD = 0.80 + 0.20 * sin(uTime * (1.1 + hPD * 3.0) + hPD * 52.0);
         float starPD = smoothstep(0.145, 0.01, length(fPD - offPD)) * twPD * smoothstep(0.015, 0.055, elev);
         vec3 sColPD = hPD > 0.985 ? vec3(0.86, 0.94, 1.0) : vec3(0.98, 0.95, 0.90);
-        skyPD += sColPD * starPD * 1.28;
+        skyPD += sColPD * starPD * 1.28 * smoothstep(0.24, 0.78, uPreDawn);
       }
       col = mix(col, skyPD, pdMask);
     }
@@ -523,51 +538,44 @@ const SKY_FRAG = `
       float rayAng = atan(dir.x, -dir.z);
       float shafts = pow(0.5 + 0.5 * sin(rayAng * 9.0 + uTime * 0.45), 3.0) * smoothstep(-0.35, 0.45, dir.y);
       vec3 under = vec3(0.014, 0.095, 0.165) + vec3(0.06, 0.32, 0.48) * shafts * 0.55;
-      vec3 abyssTone = mix(vec3(0.008, 0.031, 0.071), vec3(0.014, 0.068, 0.132), clamp(uPreDawn * 1.35, 0.0, 1.0));
+      vec3 abyssTone = mix(vec3(0.008, 0.031, 0.071), vec3(0.020, 0.076, 0.168), smoothstep(0.02, 0.45, uPreDawn));
       col = mix(col, mix(under, abyssTone, smoothstep(0.55, 0.98, uDiveT)), smoothstep(0.08, 0.90, uDiveT));
     }
 
     if (uDawn > 0.001) {
       float dSky = smoothstep(0.0, 0.92, uDawn);
-      vec3 dawnGold = vec3(1.0, 0.722, 0.467); // #FFB877 warm dawn gold
-      vec3 dawnRose = vec3(0.76, 0.43, 0.47);
-      vec3 dZenith = vec3(0.058, 0.108, 0.208);
-      vec3 dMid    = vec3(0.285, 0.220, 0.305);
-      vec3 dHoriz  = mix(dawnRose, dawnGold, 0.56);
+      vec3 dawnGold = vec3(1.0, 0.722, 0.467); // #FFB877 warm dawn light
+      vec3 dZenith = vec3(0.015, 0.032, 0.068);
+      vec3 dMid    = vec3(0.038, 0.072, 0.132);
+      vec3 dHoriz  = mix(vec3(0.11, 0.17, 0.27), dawnGold, 0.54);
       float eDawn = max(elev, 0.0001);
       vec3 skyD = mix(dZenith, dMid, smoothstep(0.56, 0.09, elev));
-      skyD = mix(skyD, dHoriz, exp(-pow(eDawn / 0.20, 1.12)) * 0.90);
+      skyD = mix(skyD, dHoriz, exp(-pow(eDawn / 0.16, 1.18)) * 0.86);
 
-      // Chosen Noctiluca cell becomes the rising dawn sun above the headland saddle
-      vec3 sunDir = normalize(vec3(0.20, 0.135, -0.970));
+      // Clean low morning sun with soft disc & bloom over the saddle (zero eclipse inner ring)
+      vec3 sunDir = normalize(vec3(0.24, 0.088, -0.967));
       vec3 nDir = normalize(dir);
       float ang = acos(clamp(dot(nDir, sunDir), -1.0, 1.0));
-      float sx = dot(nDir - sunDir * dot(nDir, sunDir), uCamRight);
-      float sy = dot(nDir - sunDir * dot(nDir, sunDir), uCamUp);
-      float sunR = uSunStyle > 2.5 ? 0.026 : 0.044;
+      float sunR = uSunStyle > 2.5 ? 0.020 : 0.032;
       float rN = ang / sunR;
 
-      float wideHalo = exp(-pow(ang / 0.34, 1.22)) * 0.26 + exp(-pow(eDawn / 0.11, 1.25)) * 0.20;
-      float innerCorona = exp(-pow(ang / 0.11, 1.45)) * 0.78;
-      float orbBody = smoothstep(1.04, 0.78, rN);
-      float membraneRim = exp(-pow((rN - 0.90) / 0.10, 2.0)) * (uSunStyle > 2.5 ? 0.20 : 0.32);
-      vec2 coreOff = uSunStyle < 0.5
-        ? vec2(0.016, 0.010)
-        : (uSunStyle < 1.5 ? vec2(-0.015, 0.013) : (uSunStyle < 2.5 ? vec2(0.012, -0.012) : vec2(0.0, 0.0)));
-      float cellCore = exp(-pow(length(vec2(sx, sy) - coreOff) / (sunR * 0.36), 2.0));
+      float wideHalo = exp(-pow(ang / 0.30, 1.24)) * 0.28 + exp(-pow(eDawn / 0.095, 1.32)) * 0.16;
+      float innerCorona = exp(-pow(ang / 0.085, 1.48)) * 0.74;
+      float discSoft = smoothstep(1.22, 0.18, rN);
+      float discCore = exp(-rN * rN * 1.45);
 
-      skyD += dawnRose * wideHalo * 0.58;
-      skyD += dawnGold * (wideHalo * 0.90 + innerCorona);
-      skyD = mix(skyD, vec3(1.0, 0.90, 0.74), orbBody * 0.86);
-      skyD += vec3(1.0, 0.97, 0.90) * (membraneRim * 0.42 + cellCore * (uSunStyle > 2.5 ? 0.85 : 0.46));
+      skyD += dawnGold * (wideHalo * 0.88 + innerCorona);
+      skyD = mix(skyD, mix(dawnGold, vec3(1.0, 0.91, 0.76), 0.72), discSoft * 0.92);
+      skyD += vec3(1.0, 0.96, 0.88) * discCore * (uSunStyle > 2.5 ? 0.65 : 0.45);
 
       float dMask = (1.0 - smoothstep(0.35, 0.95, uDiveT)) * dSky;
-      col = mix(col, skyD, dMask * 0.94);
+      col = mix(col, skyD, dMask * 0.95);
     }
 
-    if (uPreDawn > 0.001 || uDawn > 0.001) {
+    if (uPreDawn > 0.001 && uDawn < 0.85) {
+      float pdDitherFade = 1.0 - smoothstep(0.05, 0.85, uDawn);
       float skyDither = (hash(gl_FragCoord.xy + fract(uTime * 13.7)) + hash(gl_FragCoord.xy + vec2(37.1, 11.7)) - 1.0) * 0.0052;
-      col += skyDither;
+      col += skyDither * pdDitherFade;
     }
     gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
   }
@@ -624,7 +632,7 @@ const OCEAN_VERT = `
   }
 
   void main() {
-    float surfMode = smoothstep(0.0, 0.15, max(uPreDawn, uDawn));
+    float surfMode = smoothstep(0.0, 0.15, uPreDawn) * (1.0 - smoothstep(0.08, 0.82, uDawn));
     float farZ = mix(-245.0, -560.0, surfMode);
     float x = mix(mix(-155.0, -340.0, surfMode), mix(140.0, 380.0, surfMode), aGrid.x);
     float z = mix(48.0, farZ, pow(aGrid.y, mix(1.88, 2.38, surfMode)));
@@ -763,7 +771,7 @@ function makeOceanFrag(mobileFlag) {
   void main() {
     vec2 wp = vWorldPos.xz;
     vec3 V = normalize(uCamEye - vWorldPos);
-    bool underwater = uCamEye.y < 0.08;
+    float subBlend = uPreDawn > 0.001 ? smoothstep(0.65, -0.35, uCamEye.y) : (uCamEye.y < 0.08 ? 1.0 : 0.0);
     float detailFade = smoothstep(115.0, 16.0, vDist);
     float microFade  = smoothstep(68.0, 12.0, vDist);
 
@@ -785,230 +793,227 @@ function makeOceanFrag(mobileFlag) {
       vec3((hM - hMX) * 0.38, 0.0, (hM - hMZ) * 0.38) * microFade
     );
 
-    float surfActive = smoothstep(0.01, 0.25, max(uPreDawn, uDawn));
-    if (surfActive > 0.005) {
-      vec2 sf1 = (rot1 * wp) * 0.95 + vec2(-uTime * 0.22, -uTime * 0.36);
-      vec2 sf2 = (rot2 * wp) * 2.35 + vec2(uTime * 0.28, -uTime * 0.42);
-      float sFade = smoothstep(420.0, 24.0, vDist) * surfActive;
-      if (uIsMobile > 0.5) {
-        float m1c = noise(sf1);
-        float m1x = noise(sf1 + vec2(0.075, 0.0));
-        float m1z = noise(sf1 + vec2(0.0, 0.075));
-        N = normalize(N + vec3((m1c - m1x) * 1.35, 0.0, (m1c - m1z) * 1.35) * (0.35 + 0.65 * sFade));
-      } else {
-        float s1c = fbm(sf1);
-        float s1x = fbm(sf1 + vec2(0.075, 0.0));
-        float s1z = fbm(sf1 + vec2(0.0, 0.075));
-        float s2c = noise(sf2);
-        float s2x = noise(sf2 + vec2(0.045, 0.0));
-        float s2z = noise(sf2 + vec2(0.0, 0.045));
-        N = normalize(
-          N +
-          vec3((s1c - s1x) * 1.45, 0.0, (s1c - s1z) * 1.45) * (0.32 + 0.68 * sFade) +
-          vec3((s2c - s2x) * 0.95, 0.0, (s2c - s2z) * 0.95) * sFade
-        );
-      }
-    }
-
-    if (underwater) {
+    if (subBlend > 0.995) {
       vec3 U = -N;
       float upFres = pow(1.0 - max(dot(U, V), 0.0), 2.5);
       float caustics = pow(smoothstep(0.32, 0.88, fbm(flow1 * 1.45 + vec2(hM * 0.6))), 2.2);
       vec3 ceilCol = mix(vec3(0.015, 0.095, 0.18), vec3(0.09, 0.56, 0.78), upFres * 0.55 + caustics * 0.65);
       ceilCol += vec3(0.22, 0.86, 1.0) * max(vCrest * 0.9, 0.0) * smoothstep(0.08, 0.45, uProgress);
-      vec3 abyssTone = mix(vec3(0.008, 0.031, 0.071), vec3(0.014, 0.068, 0.132), clamp(uPreDawn * 1.35, 0.0, 1.0));
+      vec3 abyssTone = mix(vec3(0.008, 0.031, 0.071), vec3(0.020, 0.076, 0.168), smoothstep(0.02, 0.45, uPreDawn));
       gl_FragColor = vec4(mix(ceilCol, abyssTone, smoothstep(0.55, 0.98, uDiveT)), 1.0);
       return;
     }
+
+    float pdAmt = (uPreDawn > 0.001 && uDawn < 0.999)
+      ? smoothstep(0.04, 0.48, uPreDawn) * (1.0 - smoothstep(0.0, 0.88, uDawn))
+      : 0.0;
 
     float NoV = max(dot(N, V), 0.0);
     float fresnel = 0.02 + 0.98 * pow(1.0 - NoV, 4.8);
     vec3 R = reflect(-V, N);
     float reflSky = smoothstep(-0.08, 0.52, R.y);
-    vec3 moonDir = normalize(vec3(-0.38, 0.36, -0.85));
-    vec3 H = normalize(moonDir + V);
-    float moonSpec = pow(max(dot(N, H), 0.0), 110.0);
-    float moonBroad = pow(max(dot(N, H), 0.0), 18.0);
+    vec3 col = vec3(0.0);
 
-    vec3 deepTrough = vec3(0.004, 0.010, 0.020);
-    vec3 skyReflect = mix(vec3(0.036, 0.052, 0.076), vec3(0.115, 0.135, 0.165), reflSky);
-    // Subtle silver-blue reflection on wave backs during distant lightning flash!
-    skyReflect += vec3(0.24, 0.38, 0.56) * uLightning * 0.65;
+    if (pdAmt < 0.995) {
+      vec3 moonDir = normalize(vec3(-0.38, 0.36, -0.85));
+      vec3 H = normalize(moonDir + V);
+      float moonSpec = pow(max(dot(N, H), 0.0), 110.0);
+      float moonBroad = pow(max(dot(N, H), 0.0), 18.0);
 
-    vec3 waterCol = mix(deepTrough, skyReflect, clamp(fresnel * 0.96, 0.0, 0.90));
-    waterCol += vec3(0.68, 0.78, 0.92) * moonSpec * 0.65;
-    waterCol += vec3(0.11, 0.15, 0.21) * moonBroad * 0.30;
+      vec3 deepTrough = vec3(0.004, 0.010, 0.020);
+      vec3 skyReflect = mix(vec3(0.036, 0.052, 0.076), vec3(0.115, 0.135, 0.165), reflSky);
+      // Subtle silver-blue reflection on wave backs during distant lightning flash!
+      skyReflect += vec3(0.24, 0.38, 0.56) * uLightning * 0.65;
 
-    vec3 bDir = normalize(uBeaconPos - vWorldPos);
-    vec3 bH = normalize(bDir + V);
-    float bSpec = pow(max(dot(N, bH), 0.0), 68.0) * (0.76 + 0.24 * sin(uTime * 1.25));
-    waterCol += vec3(0.95, 0.68, 0.34) * bSpec * 0.32;
+      vec3 waterCol = mix(deepTrough, skyReflect, clamp(fresnel * 0.96, 0.0, 0.90));
+      waterCol += vec3(0.68, 0.78, 0.92) * moonSpec * 0.65;
+      waterCol += vec3(0.11, 0.15, 0.21) * moonBroad * 0.30;
 
-    float warp = fbm((rot1 * wp) * 0.22 + vec2(-uTime * 0.20, -uTime * 0.16));
-    float lacy = fbm((rot2 * wp) * 0.42 + vec2(warp * 1.6 - uTime * 0.14, -warp * 1.1));
-    float web  = smoothstep(0.36, 0.78, lacy * 0.8 + warp * 0.35);
+      vec3 bDir = normalize(uBeaconPos - vWorldPos);
+      vec3 bH = normalize(bDir + V);
+      float bSpec = pow(max(dot(N, bH), 0.0), 68.0) * (0.76 + 0.24 * sin(uTime * 1.25));
+      waterCol += vec3(0.95, 0.68, 0.34) * bSpec * 0.32;
 
-    float breakerLip = smoothstep(0.11, 0.34, vCrest + (warp - 0.5) * 0.14);
-    float surgeLip   = smoothstep(0.32, 0.92, vHeroWave + (warp - 0.5) * 0.22);
-    float laceFil    = smoothstep(0.46, 0.86, lacy) * smoothstep(0.06, 0.36, vCrest + vHeroWave * 0.45);
+      float warp = fbm((rot1 * wp) * 0.22 + vec2(-uTime * 0.20, -uTime * 0.16));
+      float lacy = fbm((rot2 * wp) * 0.42 + vec2(warp * 1.6 - uTime * 0.14, -warp * 1.1));
+      float web  = smoothstep(0.36, 0.78, lacy * 0.8 + warp * 0.35);
 
-    float foamMask = clamp(breakerLip * 0.95 + surgeLip * 0.82 + laceFil * 0.42, 0.0, 1.0);
-    waterCol = mix(waterCol, max(waterCol, vec3(0.30, 0.36, 0.42) * foamMask * (0.45 + 0.55 * warp)), foamMask * 0.68);
+      float breakerLip = smoothstep(0.11, 0.34, vCrest + (warp - 0.5) * 0.14);
+      float surgeLip   = smoothstep(0.32, 0.92, vHeroWave + (warp - 0.5) * 0.22);
+      float laceFil    = smoothstep(0.46, 0.86, lacy) * smoothstep(0.06, 0.36, vCrest + vHeroWave * 0.45);
 
-    float crestCurve = sin(vOrigX * 0.042 + vOrigZ * 0.025) * 6.0 + sin(vOrigX * 0.095 - 0.6) * 2.5;
-    float sCoord = 0.24 * vOrigX + 0.97 * vOrigZ + crestCurve;
-    float edgeWarp = (warp - 0.5) * 14.0 + (lacy - 0.5) * 8.0;
-    float wakeMask = smoothstep(uSurgeFront + 6.0 + edgeWarp, uSurgeFront - 18.0 + edgeWarp, sCoord);
-    wakeMask *= smoothstep(0.015, 0.12, uProgress);
+      float foamMask = clamp(breakerLip * 0.95 + surgeLip * 0.82 + laceFil * 0.42, 0.0, 1.0);
+      waterCol = mix(waterCol, max(waterCol, vec3(0.30, 0.36, 0.42) * foamMask * (0.45 + 0.55 * warp)), foamMask * 0.68);
 
-    float surfTrans = clamp(max(uPreDawn, uDawn), 0.0, 1.0);
-    float nightSurfFade = 1.0 - smoothstep(0.04, 0.52, surfTrans);
+      float crestCurve = sin(vOrigX * 0.042 + vOrigZ * 0.025) * 6.0 + sin(vOrigX * 0.095 - 0.6) * 2.5;
+      float sCoord = 0.24 * vOrigX + 0.97 * vOrigZ + crestCurve;
+      float edgeWarp = (warp - 0.5) * 14.0 + (lacy - 0.5) * 8.0;
+      float wakeMask = smoothstep(uSurgeFront + 6.0 + edgeWarp, uSurgeFront - 18.0 + edgeWarp, sCoord);
+      wakeMask *= smoothstep(0.015, 0.12, uProgress);
 
-    float bioActivity = clamp(max(wakeMask, surgeLip * 0.9), 0.0, 1.0) * nightSurfFade;
-    float cursorBio = clamp(vWake * 1.05, 0.0, 1.0) * nightSurfFade;
+      float surfTrans = clamp(max(uPreDawn, uDawn), 0.0, 1.0);
+      float nightSurfFade = 1.0 - smoothstep(0.04, 0.52, surfTrans);
 
-    if (bioActivity > 0.005 || cursorBio > 0.005) {
-      bool isRefined = uMode > 0.5 && uMode < 1.5;
-      // Subtle refined electric-blue-to-cyan balance strictly on locked /h2 (/)
-      vec3 deepTeal = isRefined ? vec3(0.00, 0.14, 0.44) : vec3(0.00, 0.18, 0.40);
-      vec3 cyanWave = isRefined ? vec3(0.00, 0.52, 1.00) : vec3(0.00, 0.58, 0.86);
-      vec3 aquaCore = isRefined ? vec3(0.36, 0.88, 1.00) : vec3(0.46, 0.90, 0.98);
-      float crestGlow = clamp(breakerLip * 0.95 + surgeLip * 0.82, 0.0, 1.0);
-      float sss = pow(clamp(vCrest * 1.65 + vHeroWave * 0.72, 0.0, 1.0), 1.55);
-      waterCol += deepTeal * sss * (isRefined ? 0.62 : 0.52) * bioActivity;
-      waterCol += cyanWave * (crestGlow * (isRefined ? 0.84 : 0.74) + sss * 0.30 + laceFil * (isRefined ? 0.44 : 0.36)) * bioActivity;
-      waterCol += aquaCore * (pow(crestGlow, 2.2) * 0.38 + laceFil * 0.48) * bioActivity;
+      float bioActivity = clamp(max(wakeMask, surgeLip * 0.9), 0.0, 1.0) * nightSurfFade;
+      float cursorBio = clamp(vWake * 1.05, 0.0, 1.0) * nightSurfFade;
 
-      float shimmer = fbm((rot2 * wp) * (isRefined ? 1.45 : 1.15) + vec2(uTime * 0.75, -uTime * 0.55));
-      float glint = pow(smoothstep(isRefined ? 0.58 : 0.62, 0.93, shimmer), 2.3) * microFade;
-      waterCol += (isRefined ? vec3(0.36, 0.88, 1.0) : vec3(0.45, 0.92, 1.0)) * glint * (crestGlow * 0.9 + cursorBio) * (isRefined ? 0.92 : 0.68);
+      if (bioActivity > 0.005 || cursorBio > 0.005) {
+        bool isRefined = uMode > 0.5 && uMode < 1.5;
+        vec3 deepTeal = isRefined ? vec3(0.00, 0.14, 0.44) : vec3(0.00, 0.18, 0.40);
+        vec3 cyanWave = isRefined ? vec3(0.00, 0.52, 1.00) : vec3(0.00, 0.58, 0.86);
+        vec3 aquaCore = isRefined ? vec3(0.36, 0.88, 1.00) : vec3(0.46, 0.90, 0.98);
+        float crestGlow = clamp(breakerLip * 0.95 + surgeLip * 0.82, 0.0, 1.0);
+        float sss = pow(clamp(vCrest * 1.65 + vHeroWave * 0.72, 0.0, 1.0), 1.55);
+        waterCol += deepTeal * sss * (isRefined ? 0.62 : 0.52) * bioActivity;
+        waterCol += cyanWave * (crestGlow * (isRefined ? 0.84 : 0.74) + sss * 0.30 + laceFil * (isRefined ? 0.44 : 0.36)) * bioActivity;
+        waterCol += aquaCore * (pow(crestGlow, 2.2) * 0.38 + laceFil * 0.48) * bioActivity;
 
-      if (cursorBio > 0.01) {
-        waterCol += mix(cyanWave, aquaCore, smoothstep(0.25, 0.95, cursorBio)) * cursorBio * (0.45 + 0.55 * web) * 0.75;
+        float shimmer = fbm((rot2 * wp) * (isRefined ? 1.45 : 1.15) + vec2(uTime * 0.75, -uTime * 0.55));
+        float glint = pow(smoothstep(isRefined ? 0.58 : 0.62, 0.93, shimmer), 2.3) * microFade;
+        waterCol += (isRefined ? vec3(0.36, 0.88, 1.0) : vec3(0.45, 0.92, 1.0)) * glint * (crestGlow * 0.9 + cursorBio) * (isRefined ? 0.92 : 0.68);
+
+        if (cursorBio > 0.01) {
+          waterCol += mix(cyanWave, aquaCore, smoothstep(0.25, 0.95, cursorBio)) * cursorBio * (0.45 + 0.55 * web) * 0.75;
+        }
       }
-    }
 
-    vec3 col = waterCol;
-    float swashWave = sin(uTime * 1.12 - wp.x * 0.068) * 3.4 + sin(uTime * 0.58 + wp.x * 0.14) * 1.5;
-    float edgeDist = -vShoreGap - swashWave + (warp - 0.5) * 2.4;
-    float sandMask = smoothstep(-0.6, 1.6, edgeDist);
-    bool isRefinedShore = uMode > 0.5 && uMode < 1.5;
-    if (sandMask > 0.001) {
-      float grain = noise(wp * 3.4);
-      float wet = smoothstep(isRefinedShore ? 15.0 : 10.5, -0.5, edgeDist);
-      vec3 sandCol = mix(vec3(0.012, 0.016, 0.024) * (0.82 + 0.34 * grain), vec3(0.004, 0.009, 0.018), wet);
-      float sFres = 0.06 + 0.94 * pow(1.0 - max(V.y, 0.0), isRefinedShore ? 3.0 : 3.4);
-      // Darker mirror-reflective volcanic sand reflecting cool moonlight + glowing breaking waves
-      sandCol += (isRefinedShore ? vec3(0.036, 0.068, 0.118) : vec3(0.038, 0.058, 0.082)) * sFres * wet * (isRefinedShore ? 1.05 : 0.85);
-      float bloom = smoothstep(0.05, 0.60, uProgress) * nightSurfFade;
-      float poolSpread = isRefinedShore ? 12.8 : 8.2;
-      float pool = smoothstep(poolSpread, -0.5, edgeDist) * (0.30 + 0.70 * fbm(wp * 0.42 - vec2(0.0, uTime * 0.05)));
-      float sandSpark = pow(smoothstep(0.58, 0.94, fbm(wp * 1.35 + vec2(uTime * 0.12, -uTime * 0.08))), 2.8) * microFade;
+      col = waterCol;
+      float swashWave = sin(uTime * 1.12 - wp.x * 0.068) * 3.4 + sin(uTime * 0.58 + wp.x * 0.14) * 1.5;
+      float edgeDist = -vShoreGap - swashWave + (warp - 0.5) * 2.4;
+      float sandMask = smoothstep(-0.6, 1.6, edgeDist);
+      bool isRefinedShore = uMode > 0.5 && uMode < 1.5;
+      if (sandMask > 0.001) {
+        float grain = noise(wp * 3.4);
+        float wet = smoothstep(isRefinedShore ? 15.0 : 10.5, -0.5, edgeDist);
+        vec3 sandCol = mix(vec3(0.012, 0.016, 0.024) * (0.82 + 0.34 * grain), vec3(0.004, 0.009, 0.018), wet);
+        float sFres = 0.06 + 0.94 * pow(1.0 - max(V.y, 0.0), isRefinedShore ? 3.0 : 3.4);
+        sandCol += (isRefinedShore ? vec3(0.036, 0.068, 0.118) : vec3(0.038, 0.058, 0.082)) * sFres * wet * (isRefinedShore ? 1.05 : 0.85);
+        float bloom = smoothstep(0.05, 0.60, uProgress) * nightSurfFade;
+        float poolSpread = isRefinedShore ? 12.8 : 8.2;
+        float pool = smoothstep(poolSpread, -0.5, edgeDist) * (0.30 + 0.70 * fbm(wp * 0.42 - vec2(0.0, uTime * 0.05)));
+        float sandSpark = pow(smoothstep(0.58, 0.94, fbm(wp * 1.35 + vec2(uTime * 0.12, -uTime * 0.08))), 2.8) * microFade;
 
+        if (isRefinedShore) {
+          float waveMirror = smoothstep(14.0, 0.0, edgeDist) * (0.30 + 0.70 * fbm(vec2(wp.x * 0.14, wp.y * 0.07 - uTime * 0.12)));
+          float sc1 = (edgeDist + (warp - 0.5) * 1.4) / 2.2;
+          float sc2 = (edgeDist - 4.2 + (warp - 0.5) * 1.6) / 1.9;
+          float sc3 = (edgeDist - 8.6 + (warp - 0.5) * 1.8) / 1.6;
+          float swashCluster = exp(-sc1 * sc1) + exp(-sc2 * sc2) * 0.75 + exp(-sc3 * sc3) * 0.55;
+          sandCol += vec3(0.00, 0.16, 0.48) * (pool * 0.34 + waveMirror * 0.24) * bloom;
+          sandCol += vec3(0.00, 0.36, 0.88) * swashCluster * 0.26 * bloom;
+
+          vec2 sUv1 = (rot1 * wp) * 2.9 + vec2(0.0, -uTime * 0.03);
+          vec2 sUv2 = (rot2 * wp) * 5.4 + vec2(uTime * 0.02, 0.0);
+          float p1 = sandSparkDots(sUv1, 1.0, 0.78, 95.0);
+          float p2 = sandSparkDots(sUv2, 0.85, 0.82, 130.0);
+          float pSum = p1 + p2;
+          float sparkMask = clamp(swashCluster * 0.95 + pool * 0.42, 0.0, 1.0) * microFade;
+          sandCol += vec3(0.18, 0.76, 1.00) * pSum * sparkMask * bloom * 1.65;
+          sandCol += vec3(0.55, 0.94, 1.00) * (pSum * pSum) * sparkMask * bloom * 0.85;
+        } else {
+          sandCol += vec3(0.00, 0.32, 0.54) * pool * bloom * 0.62;
+          sandCol += vec3(0.42, 0.92, 1.00) * sandSpark * pool * bloom * 0.95;
+        }
+
+        vec3 bDir2 = normalize(uBeaconPos - vWorldPos);
+        vec3 bH2 = normalize(bDir2 + V);
+        float bRef = pow(max(bH2.y, 0.0), isRefinedShore ? 24.0 : 18.0) * smoothstep(28.0, 2.0, abs(wp.x - 16.0));
+        sandCol += vec3(0.94, 0.66, 0.32) * bRef * wet * (isRefinedShore ? 0.34 : 0.22) * (0.76 + 0.24 * sin(uTime * 1.25)) * nightSurfFade;
+        col = mix(col, sandCol, sandMask);
+      }
+
+      float bloomEdge = smoothstep(0.04, 0.52, uProgress) * nightSurfFade;
       if (isRefinedShore) {
-        // Dark obsidian mirror sand with deep blue wave reflection + crisp circular stardust pinpoints!
-        float waveMirror = smoothstep(14.0, 0.0, edgeDist) * (0.30 + 0.70 * fbm(vec2(wp.x * 0.14, wp.y * 0.07 - uTime * 0.12)));
-        // Restrained rich midnight-blue sheen strictly near incoming foam (keeps gaps mirror-black!)
-        float sc1 = (edgeDist + (warp - 0.5) * 1.4) / 2.2;
-        float sc2 = (edgeDist - 4.2 + (warp - 0.5) * 1.6) / 1.9;
-        float sc3 = (edgeDist - 8.6 + (warp - 0.5) * 1.8) / 1.6;
-        float swashCluster = exp(-sc1 * sc1) +
-                             exp(-sc2 * sc2) * 0.75 +
-                             exp(-sc3 * sc3) * 0.55;
-        sandCol += vec3(0.00, 0.16, 0.48) * (pool * 0.34 + waveMirror * 0.24) * bloom;
-        sandCol += vec3(0.00, 0.36, 0.88) * swashCluster * 0.26 * bloom;
-
-        // Dual-scale jittered circular radial plankton flecks clustered right along swash margins!
-        vec2 sUv1 = (rot1 * wp) * 2.9 + vec2(0.0, -uTime * 0.03);
-        vec2 sUv2 = (rot2 * wp) * 5.4 + vec2(uTime * 0.02, 0.0);
-        float p1 = sandSparkDots(sUv1, 1.0, 0.78, 95.0);
-        float p2 = sandSparkDots(sUv2, 0.85, 0.82, 130.0);
-        float pSum = p1 + p2;
-        float sparkMask = clamp(swashCluster * 0.95 + pool * 0.42, 0.0, 1.0) * microFade;
-        sandCol += vec3(0.18, 0.76, 1.00) * pSum * sparkMask * bloom * 1.65;
-        sandCol += vec3(0.55, 0.94, 1.00) * (pSum * pSum) * sparkMask * bloom * 0.85;
+        float swashW = (warp - 0.5) * 2.0 + (lacy - 0.5) * 0.65;
+        float d1 = (edgeDist + swashW) / 0.46;
+        float d2 = (edgeDist - 4.2 + swashW * 1.25) / 0.40;
+        float d3 = (edgeDist - 8.6 + swashW * 1.55) / 0.36;
+        float r1 = exp(-d1 * d1) * (0.65 + 0.35 * web);
+        float r2 = exp(-d2 * d2) * (0.50 + 0.50 * web) * 0.84;
+        float r3 = exp(-d3 * d3) * (0.42 + 0.58 * web) * 0.62;
+        float ribbons = clamp(r1 + r2 + r3, 0.0, 1.25);
+        float foamTrail = smoothstep(-4.2, 0.4, edgeDist) * smoothstep(2.0, -0.1, edgeDist) * web * 0.42;
+        col += mix(vec3(0.24, 0.32, 0.42), vec3(0.00, 0.48, 1.00), bloomEdge) * (ribbons * 1.05 + foamTrail * 0.45);
+        col += vec3(0.46, 0.90, 1.00) * (r1 * r1 * 0.68 + r2 * r2 * 0.42 + r3 * r3 * 0.24) * bloomEdge;
       } else {
-        sandCol += vec3(0.00, 0.32, 0.54) * pool * bloom * 0.62;
-        sandCol += vec3(0.42, 0.92, 1.00) * sandSpark * pool * bloom * 0.95;
+        float lip = exp(-pow(edgeDist / 1.05, 2.0)) * (0.55 + 0.45 * web);
+        float foamTrail = smoothstep(-5.5, 0.5, edgeDist) * smoothstep(3.2, -0.2, edgeDist) * web * 0.65;
+        col += mix(vec3(0.28, 0.35, 0.42), vec3(0.08, 0.72, 0.94), bloomEdge) * (lip * 0.82 + foamTrail * 0.48);
+        col += vec3(0.56, 0.95, 1.0) * pow(lip, 2.0) * bloomEdge * 0.42;
       }
 
-      vec3 bDir2 = normalize(uBeaconPos - vWorldPos);
-      vec3 bH2 = normalize(bDir2 + V);
-      float bRef = pow(max(bH2.y, 0.0), isRefinedShore ? 24.0 : 18.0) * smoothstep(28.0, 2.0, abs(wp.x - 16.0));
-      sandCol += vec3(0.94, 0.66, 0.32) * bRef * wet * (isRefinedShore ? 0.34 : 0.22) * (0.76 + 0.24 * sin(uTime * 1.25)) * nightSurfFade;
-      col = mix(col, sandCol, sandMask);
-    }
+      float fogFactor = smoothstep(58.0, 210.0, vDist);
+      float horizonBloom = smoothstep(0.08, 0.70, uProgress) * 0.22;
+      vec3 fogCol = mix(vec3(0.056, 0.074, 0.098), vec3(0.045, 0.105, 0.145), horizonBloom);
+      col = mix(col, fogCol, fogFactor);
 
-    float bloomEdge = smoothstep(0.04, 0.52, uProgress) * nightSurfFade;
-    if (isRefinedShore) {
-      // Three razor-thin lacy electric-blue swash ribbons with mirror-black dark sand between them!
-      float swashW = (warp - 0.5) * 2.0 + (lacy - 0.5) * 0.65;
-      float d1 = (edgeDist + swashW) / 0.46;
-      float d2 = (edgeDist - 4.2 + swashW * 1.25) / 0.40;
-      float d3 = (edgeDist - 8.6 + swashW * 1.55) / 0.36;
-      float r1 = exp(-d1 * d1) * (0.65 + 0.35 * web);
-      float r2 = exp(-d2 * d2) * (0.50 + 0.50 * web) * 0.84;
-      float r3 = exp(-d3 * d3) * (0.42 + 0.58 * web) * 0.62;
-      float ribbons = clamp(r1 + r2 + r3, 0.0, 1.25);
-      float foamTrail = smoothstep(-4.2, 0.4, edgeDist) * smoothstep(2.0, -0.1, edgeDist) * web * 0.42;
-      col += mix(vec3(0.24, 0.32, 0.42), vec3(0.00, 0.48, 1.00), bloomEdge) * (ribbons * 1.05 + foamTrail * 0.45);
-      col += vec3(0.46, 0.90, 1.00) * (r1 * r1 * 0.68 + r2 * r2 * 0.42 + r3 * r3 * 0.24) * bloomEdge;
+      if (pdAmt > 0.001) {
+        vec3 pdDeepWater = vec3(0.022, 0.084, 0.188);
+        vec3 pdSlateRef  = mix(vec3(0.036, 0.118, 0.248), vec3(0.056, 0.148, 0.292), reflSky);
+        vec3 pdCol = mix(pdDeepWater, pdSlateRef, clamp(fresnel * 0.78, 0.0, 0.72));
+        pdCol += vec3(0.05, 0.20, 0.38) * clamp(breakerLip * 0.45 + laceFil * 0.20, 0.0, 1.0) * 0.28;
+        float pdHorizonFog = smoothstep(58.0, 320.0, vDist);
+        pdCol = mix(pdCol, vec3(0.039, 0.094, 0.186), pdHorizonFog);
+        float waterNoise = (noise(wp * 0.22 + vec2(0.0, uTime * 0.03)) - 0.5) * 0.005;
+        float nearDarkMix = smoothstep(140.0, 32.0, vDist) * 0.32 * smoothstep(0.35, 0.95, uPreDawn);
+        pdCol = mix(pdCol, vec3(0.015, 0.056, 0.132), nearDarkMix) + waterNoise;
+        col = mix(col, pdCol, pdAmt);
+      }
+
+      if (uDawn > 0.001) {
+        float dAmt = smoothstep(0.12, 0.96, uDawn) * (1.0 - smoothstep(0.30, 0.90, uDiveT));
+        vec3 dawnPeach = vec3(1.0, 0.722, 0.467); // #FFB877 warm light only
+        vec3 heroDeep  = vec3(0.006, 0.016, 0.036);
+        vec3 heroBlueSky = vec3(0.034, 0.072, 0.138);
+        vec3 dawnSkyRef = mix(heroBlueSky, dawnPeach, smoothstep(0.0, 0.52, 1.0 - reflSky) * 0.52);
+        vec3 sunDir = normalize(vec3(0.24, 0.088, -0.967));
+        vec3 sunH = normalize(sunDir + V);
+        float ndh = max(dot(N, sunH), 0.0);
+        float dGlint = pow(ndh, 190.0);
+        float dPath  = pow(ndh, 28.0);
+        float dSheen = pow(ndh, 6.0);
+        vec3 dWater = mix(heroDeep, dawnSkyRef, clamp(fresnel * 0.94, 0.0, 0.92));
+        dWater += vec3(1.0, 0.95, 0.85) * dGlint * 1.45;
+        dWater += dawnPeach * (dPath * 0.68 + dSheen * 0.13);
+        if (sandMask > 0.001) {
+          vec3 warmSand = mix(vec3(0.008, 0.015, 0.028), vec3(0.024, 0.044, 0.076), 0.42);
+          warmSand += dawnPeach * (dPath * 0.24 + dSheen * 0.06);
+          dWater = mix(dWater, warmSand, sandMask * 0.88);
+        }
+        dWater += vec3(0.26, 0.44, 0.58) * clamp(breakerLip * 0.42 + laceFil * 0.20, 0.0, 1.0) * 0.18;
+        float dFogFactor = smoothstep(72.0, 225.0, vDist);
+        vec3 dFog = mix(vec3(0.068, 0.105, 0.175), dawnPeach * 0.72, 0.34);
+        dWater = mix(dWater, dFog, dFogFactor * 0.78);
+        col = mix(col, dWater, dAmt * 0.96);
+      }
     } else {
-      float lip = exp(-pow(edgeDist / 1.05, 2.0)) * (0.55 + 0.45 * web);
-      float foamTrail = smoothstep(-5.5, 0.5, edgeDist) * smoothstep(3.2, -0.2, edgeDist) * web * 0.65;
-      col += mix(vec3(0.28, 0.35, 0.42), vec3(0.08, 0.72, 0.94), bloomEdge) * (lip * 0.82 + foamTrail * 0.48);
-      col += vec3(0.56, 0.95, 1.0) * pow(lip, 2.0) * bloomEdge * 0.42;
-    }
-
-    float fogFactor = smoothstep(58.0, 210.0, vDist);
-    float horizonBloom = smoothstep(0.08, 0.70, uProgress) * 0.22;
-    vec3 fogCol = mix(vec3(0.056, 0.074, 0.098), vec3(0.045, 0.105, 0.145), horizonBloom);
-    col = mix(col, fogCol, fogFactor);
-
-    if (uPreDawn > 0.001 && uDawn < 0.999) {
-      float pdAmt = smoothstep(0.10, 0.90, uPreDawn) * (1.0 - smoothstep(0.0, 0.88, uDawn));
       vec3 pdDeepWater = vec3(0.022, 0.084, 0.188);
       vec3 pdSlateRef  = mix(vec3(0.036, 0.118, 0.248), vec3(0.056, 0.148, 0.292), reflSky);
       vec3 pdCol = mix(pdDeepWater, pdSlateRef, clamp(fresnel * 0.78, 0.0, 0.72));
-      pdCol += vec3(0.05, 0.20, 0.38) * clamp(breakerLip * 0.45 + laceFil * 0.20, 0.0, 1.0) * 0.28;
+      pdCol += vec3(0.05, 0.20, 0.38) * smoothstep(0.11, 0.34, vCrest) * 0.126;
       float pdHorizonFog = smoothstep(58.0, 320.0, vDist);
-      vec3 pdFog = vec3(0.039, 0.094, 0.186);
-      pdCol = mix(pdCol, pdFog, pdHorizonFog);
-      // Micro water-grain breakup prevents smooth-gradient contour banding in deep blue troughs
-      float waterNoise = (fbm(wp * 0.22 + vec2(0.0, uTime * 0.03)) - 0.5) * 0.005;
-      pdCol = mix(pdCol, vec3(0.012, 0.048, 0.118), smoothstep(140.0, 32.0, vDist) * 0.42) + waterNoise;
-      col = mix(col, pdCol, pdAmt * 0.96);
+      pdCol = mix(pdCol, vec3(0.039, 0.094, 0.186), pdHorizonFog);
+      float waterNoise = (noise(wp * 0.22 + vec2(0.0, uTime * 0.03)) - 0.5) * 0.005;
+      float nearDarkMix = smoothstep(140.0, 32.0, vDist) * 0.32 * smoothstep(0.35, 0.95, uPreDawn);
+      col = mix(pdCol, vec3(0.015, 0.056, 0.132), nearDarkMix) + waterNoise;
     }
 
     if (uDiveT > 0.001) {
-      vec3 abyssTone = mix(vec3(0.008, 0.031, 0.071), vec3(0.014, 0.068, 0.132), clamp(uPreDawn * 1.35, 0.0, 1.0));
+      vec3 abyssTone = mix(vec3(0.008, 0.031, 0.071), vec3(0.020, 0.076, 0.168), smoothstep(0.02, 0.45, uPreDawn));
       col = mix(col, abyssTone, smoothstep(0.32, 0.98, uDiveT));
     }
 
-    if (uDawn > 0.001) {
-      float dAmt = smoothstep(0.12, 0.96, uDawn) * (1.0 - smoothstep(0.30, 0.90, uDiveT));
-      vec3 dawnPeach = vec3(1.0, 0.722, 0.467); // #FFB877
-      vec3 dawnRose  = vec3(0.84, 0.49, 0.44);
-      vec3 dawnSkyRef = mix(vec3(0.16, 0.17, 0.25), mix(dawnRose, dawnPeach, smoothstep(0.0, 0.56, reflSky)), 0.90);
-      vec3 sunDir = normalize(vec3(0.20, 0.135, -0.970));
-      vec3 H = normalize(sunDir + V);
-      float ndh = max(dot(N, H), 0.0);
-      float dGlint = pow(ndh, 190.0);
-      float dPath  = pow(ndh, 28.0);
-      float dSheen = pow(ndh, 6.0);
-      vec3 dWater = mix(vec3(0.036, 0.048, 0.088), dawnSkyRef, clamp(fresnel * 0.94, 0.0, 0.92));
-      dWater += vec3(1.0, 0.95, 0.85) * dGlint * 1.65;
-      dWater += dawnPeach * (dPath * 0.62 + dSheen * 0.11);
-      dWater += dawnRose * (dSheen * 0.17);
-      dWater += vec3(0.18, 0.36, 0.48) * clamp(breakerLip * 0.35 + laceFil * 0.18, 0.0, 1.0) * 0.14;
-      float dFogFactor = smoothstep(145.0, 480.0, vDist);
-      vec3 dFog = mix(dawnRose * 0.82, dawnPeach, 0.60);
-      dWater = mix(dWater, dFog, dFogFactor * 0.86);
-      col = mix(col, dWater, dAmt * 0.95);
+    if (subBlend > 0.005) {
+      vec3 U = -N;
+      float upFres = pow(1.0 - max(dot(U, V), 0.0), 2.5);
+      float caustics = pow(smoothstep(0.32, 0.88, fbm(flow1 * 1.45 + vec2(hM * 0.6))), 2.2);
+      vec3 ceilCol = mix(vec3(0.015, 0.095, 0.18), vec3(0.09, 0.56, 0.78), upFres * 0.55 + caustics * 0.65);
+      vec3 abyssTone = mix(vec3(0.008, 0.031, 0.071), vec3(0.020, 0.076, 0.168), smoothstep(0.02, 0.45, uPreDawn));
+      col = mix(col, mix(ceilCol, abyssTone, smoothstep(0.55, 0.98, uDiveT)), subBlend);
     }
 
     col = col / (1.0 + col * 0.42);
-    float surfDitherMix = smoothstep(0.0, 0.05, surfTrans);
+    float surfDitherMix = smoothstep(0.0, 0.05, uPreDawn) * (1.0 - smoothstep(0.05, 0.65, uDawn));
     float nightDither = (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.004;
     float surfDither = (hash(gl_FragCoord.xy + fract(uTime * 11.3)) + hash(gl_FragCoord.xy + vec2(29.3, 17.9)) - 1.0) * 0.0055;
     gl_FragColor = vec4(clamp(col + mix(nightDither, surfDither, surfDitherMix), 0.0, 1.0), 1.0);
@@ -1186,15 +1191,16 @@ const CLIFF_FRAG = `
     }
 
     if (uDawn > 0.001) {
-      float dAmt = smoothstep(0.14, 0.96, uDawn) * (1.0 - smoothstep(0.25, 0.85, uDiveT));
+      float dAmt = smoothstep(0.08, 0.94, uDawn) * (1.0 - smoothstep(0.25, 0.85, uDiveT));
       vec3 dawnPeach = vec3(1.0, 0.722, 0.467); // #FFB877
-      vec3 sunSide = normalize(vec3(0.55, 0.35, -0.75));
-      float dRim = max(dot(N, sunSide), 0.0) * ao;
-      vec3 dRock = mix(vec3(0.042, 0.052, 0.072), vec3(0.18, 0.16, 0.17), ao * 0.65);
-      dRock += dawnPeach * (dRim * 0.42 + smoothstep(6.0, 20.0, vWorldPos.y) * 0.12);
-      vec3 dFog = mix(vec3(0.24, 0.28, 0.36), dawnPeach, 0.34);
-      dRock = mix(dRock, dFog, fogFactor * 0.90);
-      col = mix(col, dRock, dAmt * 0.88);
+      vec3 sunSide = normalize(vec3(0.24, 0.088, -0.967));
+      float dRim = pow(1.0 - max(dot(N, normalize(vec3(0.0, 0.12, 1.0))), 0.0), 2.1) * ao;
+      float sunFace = max(dot(N, -sunSide), 0.0);
+      vec3 dRock = mix(vec3(0.014, 0.022, 0.042), vec3(0.068, 0.086, 0.118), ao * (0.28 + 0.72 * moonDiff));
+      dRock += dawnPeach * (dRim * 0.44 + sunFace * ao * 0.24 + smoothstep(6.0, 20.0, vWorldPos.y) * 0.08);
+      vec3 dFog = mix(vec3(0.068, 0.105, 0.175), dawnPeach * 0.72, 0.34);
+      dRock = mix(dRock, dFog, fogFactor * 0.82);
+      col = mix(col, dRock, dAmt * 0.96);
     }
 
     gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
@@ -1217,8 +1223,8 @@ const COAST_VERT = `
 `;
 
 function makeCoastFrag(mobileFlag, texW, texH) {
-  const marchSteps = mobileFlag ? 64 : 88;
-  const bisectSteps = mobileFlag ? 6 : 8;
+  const marchSteps = mobileFlag ? 36 : 44;
+  const bisectSteps = mobileFlag ? 5 : 6;
   return `
   #define COAST_STEPS ${marchSteps}
   #define BISECT_STEPS ${bisectSteps}
@@ -1332,7 +1338,7 @@ function makeCoastFrag(mobileFlag, texW, texH) {
     }
     if (tEnter >= tExit) discard;
 
-    float span = min(tExit - tEnter, 145.0);
+    float span = min(tExit - tEnter, 118.0);
     float dt = span / float(COAST_STEPS);
     float tPrev = tEnter;
     bool hit = false;
@@ -1346,7 +1352,7 @@ function makeCoastFrag(mobileFlag, texW, texH) {
       vec3 p = uCamEye + dir * t;
       float fh = sampleFastH(p.xz);
       float diff = p.y - fh;
-      if (diff <= 1.2) {
+      if (diff <= 2.2) {
         diff = p.y - sampleBaseH(p.xz);
       }
       float normDiff = diff / max(t * 0.0022, 0.055);
@@ -1387,12 +1393,24 @@ function makeCoastFrag(mobileFlag, texW, texH) {
     if (coverage <= 0.005) discard;
 
     float eps = 0.14;
-    float hL = sampleRockH(shadePos.xz - vec2(eps, 0.0));
-    float hR = sampleRockH(shadePos.xz + vec2(eps, 0.0));
-    float hD = sampleRockH(shadePos.xz - vec2(0.0, eps));
-    float hU = sampleRockH(shadePos.xz + vec2(0.0, eps));
-    float strata = sin(shadePos.y * 3.1 + fbm(shadePos.xz * 0.36) * 3.8) * 0.12;
-    vec3 N = normalize(vec3(hL - hR + strata * 0.25, 2.0 * eps, hD - hU));
+    vec3 N;
+    float rockGrain;
+    if (uDawn < 0.05) {
+      float hL = sampleBaseH(shadePos.xz - vec2(eps, 0.0));
+      float hR = sampleBaseH(shadePos.xz + vec2(eps, 0.0));
+      float hD = sampleBaseH(shadePos.xz - vec2(0.0, eps));
+      float hU = sampleBaseH(shadePos.xz + vec2(0.0, eps));
+      N = normalize(vec3(hL - hR, 2.0 * eps, hD - hU));
+      rockGrain = 0.25 + 0.35 * smoothstep(0.0, 12.0, shadePos.y);
+    } else {
+      float hL = sampleRockH(shadePos.xz - vec2(eps, 0.0));
+      float hR = sampleRockH(shadePos.xz + vec2(eps, 0.0));
+      float hD = sampleRockH(shadePos.xz - vec2(0.0, eps));
+      float hU = sampleRockH(shadePos.xz + vec2(0.0, eps));
+      float strata = sin(shadePos.y * 3.1 + fbm(shadePos.xz * 0.36) * 3.8) * 0.12;
+      N = normalize(vec3(hL - hR + strata * 0.25, 2.0 * eps, hD - hU));
+      rockGrain = fbm(vec2(shadePos.x * 0.62 + shadePos.z * 0.48, shadePos.y * 0.88));
+    }
 
     float rimView = 1.0 - max(dot(N, -dir), 0.0);
     float crestMask = smoothstep(0.6, 5.5, shadePos.y);
@@ -1400,8 +1418,6 @@ function makeCoastFrag(mobileFlag, texW, texH) {
     float saddleAlign = 0.48 + 0.52 * exp(-pow((shadePos.x - 50.0) / 46.0, 2.0));
     float grazing = pow(clamp(rimView, 0.0001, 1.0), 2.15);
 
-    // Subtle geological strata modulation so silhouettes never read flat plastic
-    float rockGrain = fbm(vec2(shadePos.x * 0.62 + shadePos.z * 0.48, shadePos.y * 0.88));
     vec3 warmPeach = vec3(1.0, 0.722, 0.467); // #FFB877
     float warmBoost = 1.0 + clamp(uHorizonWarm, 0.0, 1.0) * 0.75;
 
@@ -1413,7 +1429,7 @@ function makeCoastFrag(mobileFlag, texW, texH) {
       pdRock += warmPeach * crestMask * saddleAlign * 0.12 * warmBoost;
     }
 
-    float hazeNoise = 0.78 + 0.44 * fbm(shadePos.xz * 0.12 + vec2(uTime * 0.025, 0.0));
+    float hazeNoise = 0.78 + 0.44 * noise(shadePos.xz * 0.12 + vec2(uTime * 0.025, 0.0));
     float baseHaze = exp(-pow(max(shadePos.y, 0.0001) / 3.1, 1.35)) * hazeNoise;
     float depthHaze = smoothstep(145.0, 265.0, shadeT);
     vec3 pdMist = vec3(0.036, 0.086, 0.172); // matches pre-dawn horizon sea mist
@@ -1439,9 +1455,9 @@ function makeCoastFrag(mobileFlag, texW, texH) {
       col = mix(col, abyssTone, smoothstep(0.18, 0.72, uDiveT));
     }
 
-    // Softly melt base into sea water surface (zero polygon seam against wave swells!)
+    // Softly melt base into sea water surface and mist in cleanly once emerged
     float waterFeather = smoothstep(-0.20, 1.25 + (rockGrain - 0.5) * 0.4, shadePos.y);
-    float alpha = coverage * waterFeather * smoothstep(0.05, 0.35, max(uPreDawn, uDawn));
+    float alpha = coverage * waterFeather * smoothstep(0.28, 0.80, max(uPreDawn, uDawn));
     float cDither = (hash(gl_FragCoord.xy + fract(uTime * 7.1)) - 0.5) * 0.004;
     gl_FragColor = vec4(clamp(col + cDither, 0.0, 1.0), alpha);
   }
@@ -1541,9 +1557,8 @@ function buildCliff(gl, mode, segX = 76, segZ = 60) {
   return { posBuf, normBuf, ibo, count: idx.length };
 }
 
-function createCoastTexture(gl, w = 1024, h = 768) {
-  const data = new Uint8Array(w * h * 4);
-  for (let iz = 0; iz < h; iz++) {
+function fillCoastRows(data, w, h, rowStart, rowEnd) {
+  for (let iz = rowStart; iz < rowEnd; iz++) {
     const z = lerp(-188.0, -62.0, iz / (h - 1));
     for (let ix = 0; ix < w; ix++) {
       const x = lerp(-12.0, 172.0, ix / (w - 1));
@@ -1557,14 +1572,6 @@ function createCoastTexture(gl, w = 1024, h = 768) {
       data[idx + 3] = 255;
     }
   }
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
-  return tex;
 }
 
 export function createHeroOcean(canvas, { isMobile, initialVariant }) {
@@ -1580,10 +1587,145 @@ export function createHeroOcean(canvas, { isMobile, initialVariant }) {
   let coastProg = null;
   let coastTex = null;
   let coastLoc = null;
-  function ensureCoastResources() {
+  let coastData = null;
+  let coastRow = 0;
+  let coastUploaded = false;
+  let warmPassStep = 0;
+  let warmFbo = null;
+  let warmTex = null;
+
+  function ensureWarmFbo() {
+    if (warmFbo) return;
+    warmTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, warmTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    warmFbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, warmFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, warmTex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  function warmSingleShaderBranch(step) {
+    ensureWarmFbo();
+    const cam = computeHeroCamera(0, 0, 0, 0, isMobile, 1.0, 1.0);
+    const proj = mat4Perspective(fovRad, aspect, 0.35, 1650.0);
+    const view = mat4LookAt(cam.eye, cam.target, [0, 1, 0]);
+    const vp = mat4Multiply(proj, view);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, warmFbo);
+    gl.viewport(0, 0, 2, 2);
+    gl.depthMask(false);
+    gl.disable(gl.DEPTH_TEST);
+
+    if (step === 0) {
+      gl.useProgram(skyProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, skyQuad);
+      gl.enableVertexAttribArray(skyLoc.aPos);
+      gl.vertexAttribPointer(skyLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform3fv(skyLoc.uCamEye, cam.eye);
+      gl.uniform3fv(skyLoc.uCamForward, cam.forward);
+      gl.uniform3fv(skyLoc.uCamRight, cam.right);
+      gl.uniform3fv(skyLoc.uCamUp, cam.up);
+      gl.uniform1f(skyLoc.uAspect, aspect);
+      gl.uniform1f(skyLoc.uTanHalfFov, Math.tan(fovRad * 0.5));
+      gl.uniform1f(skyLoc.uTime, 0);
+      gl.uniform1f(skyLoc.uProgress, 0);
+      gl.uniform1f(skyLoc.uDiveT, 0);
+      gl.uniform1f(skyLoc.uMode, variant.mode);
+      gl.uniform1f(skyLoc.uLightning, 0);
+      gl.uniform1f(skyLoc.uPreDawn, 0.8);
+      gl.uniform1f(skyLoc.uHorizonWarm, 0.5);
+      gl.uniform1f(skyLoc.uDawn, 0.9);
+      gl.uniform1f(skyLoc.uSunStyle, 0);
+      gl.uniform3fv(skyLoc.uBeaconPos, BEACON_POS_BY_MODE[variant.mode]);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    } else if (step === 1) {
+      gl.useProgram(oceanProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, oceanMesh.vbo);
+      gl.enableVertexAttribArray(oceanLoc.aGrid);
+      gl.vertexAttribPointer(oceanLoc.aGrid, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, oceanMesh.ibo);
+      gl.uniformMatrix4fv(oceanLoc.uViewProj, false, vp);
+      gl.uniform1f(oceanLoc.uTime, 0);
+      gl.uniform1f(oceanLoc.uProgress, 0);
+      gl.uniform1f(oceanLoc.uSurgeFront, 0);
+      gl.uniform3fv(oceanLoc.uCamEye, cam.eye);
+      gl.uniform1f(oceanLoc.uDiveT, 0);
+      gl.uniform1f(oceanLoc.uMode, variant.mode);
+      gl.uniform1f(oceanLoc.uLightning, 0);
+      gl.uniform1f(oceanLoc.uPreDawn, 0.8);
+      gl.uniform1f(oceanLoc.uHorizonWarm, 0.5);
+      gl.uniform1f(oceanLoc.uDawn, 0.9);
+      gl.uniform1f(oceanLoc.uIsMobile, isMobile ? 1.0 : 0.0);
+      gl.uniform3fv(oceanLoc.uBeaconPos, BEACON_POS_BY_MODE[variant.mode]);
+      gl.uniform2fv(oceanLoc.uWakeXZ, wakeXZ);
+      gl.uniform1fv(oceanLoc.uWakePow, wakePow);
+      gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0);
+    } else if (step === 2 && coastProg && coastTex) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_ALPHA);
+      gl.useProgram(coastProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, skyQuad);
+      gl.enableVertexAttribArray(coastLoc.aPos);
+      gl.vertexAttribPointer(coastLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, coastTex);
+      gl.uniform1i(coastLoc.uCoastMap, 0);
+      gl.uniform3fv(coastLoc.uCamEye, cam.eye);
+      gl.uniform3fv(coastLoc.uCamForward, cam.forward);
+      gl.uniform3fv(coastLoc.uCamRight, cam.right);
+      gl.uniform3fv(coastLoc.uCamUp, cam.up);
+      gl.uniform1f(coastLoc.uAspect, aspect);
+      gl.uniform1f(coastLoc.uTanHalfFov, Math.tan(fovRad * 0.5));
+      gl.uniform1f(coastLoc.uTime, 0);
+      gl.uniform1f(coastLoc.uDiveT, 0);
+      gl.uniform1f(coastLoc.uPreDawn, 0.8);
+      gl.uniform1f(coastLoc.uHorizonWarm, 0.5);
+      gl.uniform1f(coastLoc.uDawn, 0.0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.disable(gl.BLEND);
+    } else if (step === 3 && cliffs[variant.mode]) {
+      const cliffMesh = cliffs[variant.mode];
+      gl.useProgram(cliffProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, cliffMesh.posBuf);
+      gl.enableVertexAttribArray(cliffLoc.aPos);
+      gl.vertexAttribPointer(cliffLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, cliffMesh.normBuf);
+      gl.enableVertexAttribArray(cliffLoc.aNormal);
+      gl.vertexAttribPointer(cliffLoc.aNormal, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cliffMesh.ibo);
+      gl.uniformMatrix4fv(cliffLoc.uViewProj, false, vp);
+      gl.uniform3fv(cliffLoc.uCamEye, cam.eye);
+      gl.uniform1f(cliffLoc.uTime, 0);
+      gl.uniform1f(cliffLoc.uProgress, 0);
+      gl.uniform1f(cliffLoc.uDiveT, 0);
+      gl.uniform1f(cliffLoc.uMode, variant.mode);
+      gl.uniform1f(cliffLoc.uLightning, 0);
+      gl.uniform1f(cliffLoc.uPreDawn, 0);
+      gl.uniform1f(cliffLoc.uHorizonWarm, 0);
+      gl.uniform1f(cliffLoc.uDawn, 1.0);
+      gl.uniform3fv(cliffLoc.uBeaconPos, BEACON_POS_BY_MODE[variant.mode]);
+      gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0);
+    }
+
+    gl.depthMask(true);
+    gl.enable(gl.DEPTH_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+
+    if (step >= 3 && warmFbo) {
+      gl.deleteFramebuffer(warmFbo);
+      gl.deleteTexture(warmTex);
+      warmFbo = null;
+      warmTex = null;
+    }
+  }
+
+  function initCoastProgram() {
     if (coastProg) return;
     coastProg = link(gl, COAST_VERT, makeCoastFrag(isMobile, coastW, coastH));
-    coastTex = createCoastTexture(gl, coastW, coastH);
     coastLoc = {
       aPos: gl.getAttribLocation(coastProg, 'aPos'),
       uCoastMap: gl.getUniformLocation(coastProg, 'uCoastMap'),
@@ -1599,15 +1741,65 @@ export function createHeroOcean(canvas, { isMobile, initialVariant }) {
       uHorizonWarm: gl.getUniformLocation(coastProg, 'uHorizonWarm'),
       uDawn: gl.getUniformLocation(coastProg, 'uDawn')
     };
+    coastData = new Uint8Array(coastW * coastH * 4);
+  }
+
+  function finalizeCoastTexture() {
+    if (coastUploaded) return;
+    initCoastProgram();
+    if (coastRow < coastH) {
+      fillCoastRows(coastData, coastW, coastH, coastRow, coastH);
+      coastRow = coastH;
+    }
+    if (!coastTex) {
+      coastTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, coastTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    } else {
+      gl.bindTexture(gl.TEXTURE_2D, coastTex);
+    }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, coastW, coastH, 0, gl.RGBA, gl.UNSIGNED_BYTE, coastData);
+    coastUploaded = true;
+    coastData = null;
+  }
+
+  function warmIdleSlice(maxMs = 3.2) {
+    if (coastUploaded && warmPassStep >= 4) return true;
+    const t0 = performance.now();
+    if (!coastProg) {
+      initCoastProgram();
+      if (performance.now() - t0 >= maxMs) return false;
+    }
+    while (coastRow < coastH) {
+      const nextEnd = Math.min(coastH, coastRow + 16);
+      fillCoastRows(coastData, coastW, coastH, coastRow, nextEnd);
+      coastRow = nextEnd;
+      if (performance.now() - t0 >= maxMs) return false;
+    }
+    if (!coastUploaded) {
+      finalizeCoastTexture();
+      if (performance.now() - t0 >= maxMs) return false;
+    }
+    while (warmPassStep < 4) {
+      warmSingleShaderBranch(warmPassStep);
+      warmPassStep++;
+      if (performance.now() - t0 >= maxMs) return false;
+    }
+    return warmPassStep >= 4;
+  }
+
+  function ensureCoastResources() {
+    if (!coastUploaded) finalizeCoastTexture();
   }
 
   const skyQuad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, skyQuad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
 
-  // Preserve locked Night Hero mesh density; reserve high-res 232x232 grid strictly for Desktop Scene 8 Dawn
   const oceanMesh = buildGrid(gl, isMobile ? 105 : 172, isMobile ? 105 : 172);
-  const dawnOceanMesh = isMobile ? null : buildGrid(gl, 232, 232);
   // Higher-density coastal rock geometry specifically for locked /h2 (/) Starlit Ridge
   const cliffs = [0, 1, 2, 3].map((m) =>
     m === 1
@@ -1713,7 +1905,8 @@ export function createHeroOcean(canvas, { isMobile, initialVariant }) {
     const horizonWarmVal = clamp(horizonWarm, 0, 1);
     const sunStyleVal = clamp(Number(sunStyle) || 0, 0, 3);
     const cam = computeHeroCamera(progress, time, parallaxX, parallaxY, mobileFlag, dawnVal, preDawnVal);
-    const farClip = (preDawnVal > 0.001 || dawnVal > 0.001) ? 1650.0 : 320.0;
+    const surfClipBlend = smoothstep(0.001, 0.15, preDawnVal) * (1.0 - smoothstep(0.15, 0.85, dawnVal));
+    const farClip = lerp(320.0, 1650.0, surfClipBlend);
     const proj = mat4Perspective(fovRad, aspect, 0.35, farClip);
     const view = mat4LookAt(cam.eye, cam.target, [0, 1, 0]);
     const vp = mat4Multiply(proj, view);
@@ -1750,8 +1943,8 @@ export function createHeroOcean(canvas, { isMobile, initialVariant }) {
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.depthMask(true);
 
-    // 2. Exact /c3 Ocean + Seamless Wet Seashore (high-res mesh isolated strictly to Desktop Scene 8 Dawn)
-    const activeOceanMesh = (dawnVal > 0.001 && dawnOceanMesh) ? dawnOceanMesh : oceanMesh;
+    // 2. Exact Hero Ocean + Seamless Wet Seashore (uses identical mesh & wave scale in Dawn)
+    const activeOceanMesh = oceanMesh;
     gl.useProgram(oceanProg);
     gl.bindBuffer(gl.ARRAY_BUFFER, activeOceanMesh.vbo);
     gl.enableVertexAttribArray(oceanLoc.aGrid);
@@ -1775,9 +1968,10 @@ export function createHeroOcean(canvas, { isMobile, initialVariant }) {
     gl.drawElements(gl.TRIANGLES, activeOceanMesh.count, gl.UNSIGNED_SHORT, 0);
 
     // 3. Cliff / Headland (only drawn above surface)
-    // In Pre-Dawn & Dawn for Starlit Ridge, use high-resolution raymarched hero silhouettes (zero faceted polygons)
-    if (cam.eye[1] > 0.25) {
-      if (variant.mode === 1 && (preDawnVal > 0.05 || dawnVal > 0.001)) {
+    // Pre-Dawn keeps smooth silhouettes via idle-warmed raymarch; Dawn transitions cleanly onto exact Hero cliff mesh
+    if (cam.eye[1] > -0.4) {
+      const usePreDawnSil = variant.mode === 1 && preDawnVal > 0.28 && dawnVal < 0.45;
+      if (usePreDawnSil) {
         ensureCoastResources();
         gl.depthMask(false);
         gl.disable(gl.DEPTH_TEST);
@@ -1798,14 +1992,15 @@ export function createHeroOcean(canvas, { isMobile, initialVariant }) {
         gl.uniform1f(coastLoc.uTanHalfFov, Math.tan(fovRad * 0.5));
         gl.uniform1f(coastLoc.uTime, time);
         gl.uniform1f(coastLoc.uDiveT, cam.diveT);
-        gl.uniform1f(coastLoc.uPreDawn, preDawnVal);
+        gl.uniform1f(coastLoc.uPreDawn, preDawnVal * (1.0 - smoothstep(0.05, 0.45, dawnVal)));
         gl.uniform1f(coastLoc.uHorizonWarm, horizonWarmVal);
-        gl.uniform1f(coastLoc.uDawn, dawnVal);
+        gl.uniform1f(coastLoc.uDawn, 0.0);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
         gl.disable(gl.BLEND);
         gl.enable(gl.DEPTH_TEST);
         gl.depthMask(true);
-      } else {
+      }
+      if (!usePreDawnSil || dawnVal > 0.05) {
         const cm = cliffs[variant.mode];
         gl.useProgram(cliffProg);
         gl.bindBuffer(gl.ARRAY_BUFFER, cm.posBuf);
@@ -1833,5 +2028,5 @@ export function createHeroOcean(canvas, { isMobile, initialVariant }) {
     return { cam, vp, surgeFront };
   }
 
-  return { resize, setVariant, addPointerWake, render };
+  return { resize, setVariant, addPointerWake, render, warmIdleSlice };
 }

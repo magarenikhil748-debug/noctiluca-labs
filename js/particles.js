@@ -25,6 +25,7 @@ export function createParticleLayer(canvas, { isMobile }) {
   const lkKeyedCtx = lkKeyedCanvas.getContext('2d');
   const lkMaskCanvas = document.createElement('canvas');
   const lkMaskCtx = lkMaskCanvas.getContext('2d');
+  let lkMaskCachedCut = -99;
   const lkPts = (isMobile ? LK_POINTS.slice(0, 880) : LK_POINTS).map(([nx, ny, lum, warm], idx) => {
     const h = Math.sin(idx * 12.9898 + nx * 78.233) * 43758.5453;
     const r0 = h - Math.floor(h);
@@ -1024,9 +1025,9 @@ export function createParticleLayer(canvas, { isMobile }) {
             u
           );
 
-      // --- Part 0: Continuous handoff spark from Cozy Moments -> Beat 0 ---
-      const hT = smoothstep(0.00, 0.22, p5);
-      const hTailFade = (1 - smoothstep(0.24, 0.42, p5)) * amt;
+      // --- Part 0: Continuous handoff spark from Cozy Moments -> Beat 0 (0.00-0.06) ---
+      const hT = smoothstep(0.00, 0.06, p5);
+      const hTailFade = (1 - smoothstep(0.07, 0.14, p5)) * amt;
       if (hT > 0.01 && hTailFade > 0.01) {
         drawArcTrail(handoffFn, hT, 0.62, 18, isMobile ? 5.8 : 8.2, hTailFade * 0.92);
         const pt = handoffFn(hT);
@@ -1034,54 +1035,53 @@ export function createParticleLayer(canvas, { isMobile }) {
       }
 
       // Soft lingering water trace connecting Beat 0 entry once arrived
-      if (p5 > 0.14) {
-        const entryKeep = smoothstep(0.14, 0.24, p5) * (1 - smoothstep(0.50, 0.85, p5) * 0.35) * amt;
-        drawSoftFilament(handoffFn, smoothstep(0.00, 0.22, p5), entryKeep * 0.26, vertical ? 2.4 : 3.2, 20);
+      if (p5 > 0.04) {
+        const entryKeep = smoothstep(0.04, 0.08, p5) * (1 - smoothstep(0.76, 0.94, p5) * 0.35) * amt;
+        drawSoftFilament(handoffFn, smoothstep(0.00, 0.06, p5), entryKeep * 0.26, vertical ? 2.4 : 3.2, 20);
       }
 
-      // Beat 0 arrival ripple + soft core ember
-      const b0Arrive = smoothstep(0.18, 0.26, p5);
+      // Beat 0 arrival ripple + soft core ember (by 0.07)
+      const b0Arrive = smoothstep(0.04, 0.07, p5);
       if (b0Arrive > 0.01) {
-        const b0Pulse = Math.sin(clamp((p5 - 0.18) / 0.16, 0, 1) * Math.PI);
+        const b0Pulse = Math.sin(clamp((p5 - 0.04) / 0.08, 0, 1) * Math.PI);
         drawRipple(a[0].x, a[0].y, 24 + b0Pulse * 20, b0Pulse * 0.62 * amt);
         drawDriftSpark(a[0].x, a[0].y, (0.38 + b0Pulse * 0.52) * b0Arrive * amt, 0, time, 1.0, 0.92);
       }
 
-      // Signal drifts subtly from Beat 0 out to the water junction J
-      const jT = smoothstep(0.26, 0.35, p5);
+      // Signal drifts subtly from Beat 0 out to the water junction J (0.06-0.10)
+      const jT = smoothstep(0.06, 0.10, p5);
       if (jT > 0.01) {
         drawSoftFilament(toJuncFn, jT, amt * 0.48, vertical ? 2.8 : 3.6, 16);
       }
 
-      // --- Part 1: Second gentle pulse travels BACK as Acknowledgement (Beat 1) ---
-      const a1T = smoothstep(0.32, 0.48, p5);
+      // --- Part 1: Second gentle pulse travels BACK as Acknowledgement (Beat 1, 0.08-0.13) ---
+      const a1T = smoothstep(0.08, 0.13, p5);
       if (a1T > 0.01) {
         drawSoftFilament(ackFn, a1T, amt * 0.54, vertical ? 2.8 : 3.8, 22);
-        const a1Pulse = (1 - smoothstep(0.48, 0.60, p5)) * amt;
+        const a1Pulse = (1 - smoothstep(0.14, 0.20, p5)) * amt;
         if (a1Pulse > 0.02) {
           drawArcTrail(ackFn, a1T, 0.46, 14, vertical ? 5.2 : 6.8, a1Pulse * 0.85);
           const ap = ackFn(a1T);
           drawDriftSpark(ap.x, ap.y, a1Pulse * 0.98, 0.18, time, 2.1, 1.18);
         }
-        const b1Arrive = smoothstep(0.42, 0.50, p5);
-        const b1Ripple = Math.sin(clamp((p5 - 0.42) / 0.16, 0, 1) * Math.PI);
+        const b1Arrive = smoothstep(0.10, 0.14, p5);
+        const b1Ripple = Math.sin(clamp((p5 - 0.10) / 0.08, 0, 1) * Math.PI);
         if (b1Ripple > 0.01) drawRipple(a[1].x, a[1].y, 22 + b1Ripple * 18, b1Ripple * 0.52 * amt);
         drawDriftSpark(a[1].x, a[1].y, (0.34 + b1Ripple * 0.42) * b1Arrive * amt, 0, time, 2.3, 0.85);
       }
 
-      // --- Part 2: Slender branch settles into a quiet drifting 7-speck cluster (Saved record, Beat 2) ---
-      const sT = smoothstep(0.48, 0.64, p5);
+      // --- Part 2: Slender branch settles into a quiet drifting 7-speck cluster (Saved record, Beat 2, 0.11-0.17) ---
+      const sT = smoothstep(0.11, 0.16, p5);
       if (sT > 0.01) {
         drawSoftFilament(saveFn, sT, amt * 0.50, vertical ? 2.6 : 3.5, 22);
-        const sTravel = (1 - smoothstep(0.62, 0.72, p5)) * amt;
+        const sTravel = (1 - smoothstep(0.16, 0.21, p5)) * amt;
         if (sTravel > 0.02) {
           drawArcTrail(saveFn, sT, 0.42, 12, vertical ? 4.8 : 6.2, sTravel * 0.80);
           const sp = saveFn(sT);
           drawDriftSpark(sp.x, sp.y, sTravel * 0.92, 0.12, time, 3.4, 1.10);
         }
-        const clusterIn = smoothstep(0.57, 0.68, p5) * amt;
+        const clusterIn = smoothstep(0.13, 0.18, p5) * amt;
         if (clusterIn > 0.01) {
-          // 7 calm, held specks suggesting a neatly saved enquiry in dark water
           const specks = [
             [0, 0, 2.0, 0.0],
             [-8.5, -5.5, 1.35, 0.9],
@@ -1104,18 +1104,18 @@ export function createParticleLayer(canvas, { isMobile }) {
         }
       }
 
-      // --- Part 3: Strand curls into a time-marked circular orbit resting at 10 o'clock (Reminder, Beat 3) ---
-      const rT = smoothstep(0.64, 0.78, p5);
+      // --- Part 3: Strand curls into a time-marked circular orbit resting at 10 o'clock (Reminder, Beat 3, 0.14-0.20) ---
+      const rT = smoothstep(0.14, 0.18, p5);
       if (rT > 0.01) {
         drawSoftFilament(remFn, rT, amt * 0.50, vertical ? 2.6 : 3.5, 22);
-        const rTravel = (1 - smoothstep(0.76, 0.84, p5)) * amt;
+        const rTravel = (1 - smoothstep(0.18, 0.22, p5)) * amt;
         if (rTravel > 0.02) {
           drawArcTrail(remFn, rT, 0.40, 12, vertical ? 4.8 : 6.2, rTravel * 0.78);
           const rp = remFn(rT);
           drawDriftSpark(rp.x, rp.y, rTravel * 0.92, 0.12, time, 4.7, 1.08);
         }
 
-        const orbitDraw = smoothstep(0.72, 0.86, p5);
+        const orbitDraw = smoothstep(0.15, 0.20, p5);
         if (orbitDraw > 0.01) {
           const cx = a[3].x;
           const cy = a[3].y;
@@ -1131,7 +1131,6 @@ export function createParticleLayer(canvas, { isMobile }) {
           ctx.lineWidth = 1.25;
           ctx.stroke();
 
-          // 12 delicate time ticks around the orbit (10 o'clock emphasized slightly)
           if (orbitDraw > 0.35) {
             const tickIn = smoothstep(0.35, 0.80, orbitDraw) * amt;
             for (let m = 0; m < 12; m++) {
@@ -1151,7 +1150,6 @@ export function createParticleLayer(canvas, { isMobile }) {
           }
           ctx.restore();
 
-          // Orbiting marker gliding smoothly and settling at 10 o'clock
           const dotAng = startAng + (tenAng - startAng + Math.PI * 2) * orbitDraw;
           const dx = cx + Math.cos(dotAng) * orbR;
           const dy = cy + Math.sin(dotAng) * orbR;
@@ -1159,35 +1157,35 @@ export function createParticleLayer(canvas, { isMobile }) {
         }
       }
 
-      // --- Part 4: All strands gather into ONE calm current exiting toward Scene 6 ---
-      const exitT = smoothstep(0.82, 0.99, p5);
+      // --- Part 4: All strands gather into ONE calm current exiting toward Scene 6 (0.80-1.00) ---
+      const exitT = smoothstep(0.80, 0.99, p5);
       if (exitT > 0.01) {
         const meet = vertical
-          ? { x: Math.max(24, a[3].x - 6), y: Math.min(height - 34, a[3].y + 78) }
+          ? { x: width * 0.72, y: Math.min(height - 34, a[3].y + 26) }
           : { x: width * 0.84, y: Math.min(height - 52, a[3].y + 74) };
         const end = vertical
-          ? { x: Math.max(18, a[3].x - 2), y: Math.min(height + 16, a[3].y + 150) }
+          ? { x: width + 24, y: Math.min(height - 24, a[3].y + 24) }
           : { x: width + 40, y: Math.min(height - 22, a[3].y + 84) };
 
         const f1 = (u) => vertical
-          ? cubicAt(a[1], { x: Math.max(10, a[1].x - 20), y: a[1].y + 92 }, { x: meet.x - 16, y: meet.y - 26 }, meet, u)
+          ? cubicAt(a[1], { x: a[1].x + 28, y: a[1].y + 42 }, { x: meet.x - 90, y: meet.y + 18 }, meet, u)
           : cubicAt(a[1], { x: a[1].x + 12, y: a[1].y + 132 }, { x: meet.x - 160, y: meet.y + 48 }, meet, u);
         const f2 = (u) => vertical
-          ? cubicAt(a[2], { x: Math.max(10, a[2].x - 18), y: a[2].y + 62 }, { x: meet.x - 10, y: meet.y - 18 }, meet, u)
+          ? cubicAt(a[2], { x: a[2].x + 24, y: a[2].y + 30 }, { x: meet.x - 65, y: meet.y - 12 }, meet, u)
           : cubicAt(a[2], { x: a[2].x - 24, y: a[2].y + 112 }, { x: meet.x - 95, y: meet.y - 32 }, meet, u);
         const f3 = (u) => vertical
-          ? cubicAt(a[3], { x: Math.max(10, a[3].x - 14), y: a[3].y + 38 }, { x: meet.x - 6, y: meet.y - 12 }, meet, u)
+          ? cubicAt(a[3], { x: a[3].x + 20, y: a[3].y + 18 }, { x: meet.x - 36, y: meet.y + 6 }, meet, u)
           : cubicAt(a[3], { x: a[3].x + 8, y: a[3].y + 66 }, { x: meet.x - 54, y: meet.y + 12 }, meet, u);
         const tailOut = (u) => cubicAt(
           meet,
-          { x: meet.x + (end.x - meet.x) * 0.42, y: meet.y + (vertical ? 34 : 6) },
-          { x: meet.x + (end.x - meet.x) * 0.72, y: end.y + (vertical ? -24 : -8) },
+          { x: meet.x + (end.x - meet.x) * 0.42, y: meet.y + 6 },
+          { x: meet.x + (end.x - meet.x) * 0.72, y: end.y - 8 },
           end,
           u
         );
 
-        const gT = smoothstep(0.82, 0.92, p5);
-        const oT = smoothstep(0.89, 1.00, p5);
+        const gT = smoothstep(0.80, 0.90, p5);
+        const oT = smoothstep(0.86, 1.00, p5);
         drawSoftFilament(f1, gT, amt * 0.34, vertical ? 2.1 : 2.8, 18);
         drawSoftFilament(f2, gT, amt * 0.36, vertical ? 2.1 : 2.8, 18);
         drawSoftFilament(f3, gT, amt * 0.40, vertical ? 2.2 : 3.0, 14);
@@ -1198,9 +1196,9 @@ export function createParticleLayer(canvas, { isMobile }) {
         }
       }
 
-      // Subtle living flecks drifting slowly along revealed primary path during reading pauses
-      if (p5 > 0.35) {
-        const streamAlpha = smoothstep(0.35, 0.55, p5) * amt * 0.46;
+      // Subtle living flecks drifting slowly along revealed primary path during the 20%-80% plateau
+      if (p5 > 0.18) {
+        const streamAlpha = smoothstep(0.18, 0.25, p5) * amt * 0.46;
         const nDots = vertical ? 3 : 5;
         for (let d = 0; d < nDots; d++) {
           const fu = ((d / nDots) + time * 0.11) % 1.0;
@@ -1208,7 +1206,7 @@ export function createParticleLayer(canvas, { isMobile }) {
           if (fu < 0.33) pt = toJuncFn(fu / 0.33);
           else if (fu < 0.66) pt = ackFn((fu - 0.33) / 0.33);
           else pt = saveFn((fu - 0.66) / 0.34);
-          if (fu > smoothstep(0.26, 0.64, p5)) continue;
+          if (fu > smoothstep(0.06, 0.18, p5)) continue;
           drawDroplet(pt.x, pt.y, isMobile ? 1.0 : 1.3, Math.sin(fu * Math.PI) * streamAlpha, true);
         }
       }
@@ -1490,71 +1488,57 @@ export function createParticleLayer(canvas, { isMobile }) {
     const s6Angles = [-0.58, -0.42, -0.78, -0.50];
     let convergedAlready = false;
 
-    if (s6Journey && s6Journey.active > 0.005) {
+      if (s6Journey && s6Journey.active > 0.005) {
       const amt = clamp(s6Journey.active, 0, 1);
       const p6 = clamp(s6Journey.progress || 0, 0, 1);
       const vertical = Boolean(s6Journey.vertical);
-      const compTgt = s6Journey.compTarget || { x: width * (vertical ? 0.5 : 0.255), y: height * (vertical ? 0.32 : 0.51) };
+      const compTgt = s6Journey.compTarget || { x: width * (vertical ? 0.5 : 0.255), y: height * (vertical ? 0.26 : 0.51) };
 
       let cellCenters = [];
       let cellRadii = [];
       let cellAlphas = [];
 
-      if (!vertical) {
-        // Virtual rightward camera tracking smoothly with calm reading dwell plateaus!
-        const panT = smoothstep(0.00, 0.13, p6);
-        let camIdx = 0;
-        if (p6 < 0.24) camIdx = 0;
-        else if (p6 < 0.29) camIdx = smoothstep(0.24, 0.29, p6);
-        else if (p6 < 0.41) camIdx = 1;
-        else if (p6 < 0.46) camIdx = 1 + smoothstep(0.41, 0.46, p6);
-        else if (p6 < 0.58) camIdx = 2;
-        else if (p6 < 0.63) camIdx = 2 + smoothstep(0.58, 0.63, p6);
-        else camIdx = 3;
+      // Unified horizontal route camera curve on both desktop & mobile (mobile enters cleanly from LEFT of Scene 5 exit)
+      const panT = smoothstep(0.00, 0.13, p6);
+      let camIdx = 0;
+      if (p6 < 0.28) camIdx = 0;
+      else if (p6 < 0.32) camIdx = smoothstep(0.28, 0.32, p6);
+      else if (p6 < 0.46) camIdx = 1;
+      else if (p6 < 0.50) camIdx = 1 + smoothstep(0.46, 0.50, p6);
+      else if (p6 < 0.64) camIdx = 2;
+      else if (p6 < 0.68) camIdx = 2 + smoothstep(0.64, 0.68, p6);
+      else camIdx = 3;
 
-        const spacing = Math.max(300, width * 0.34);
-        const focusX = width * 0.60;
-        const focusY = height * 0.455;
-        const enterShift = (1 - panT) * (width * 0.40);
-        const yOffs = [-22, 24, -18, 16];
-        const baseR = Math.min(84, Math.max(62, width * 0.064));
+      const spacing = vertical ? Math.max(210, width * 0.64) : Math.max(300, width * 0.34);
+      const focusX = vertical ? width * 0.50 : width * 0.60;
+      const focusY = vertical ? height * 0.37 : height * 0.455;
+      const enterShift = vertical ? -(1 - panT) * (width * 0.44) : (1 - panT) * (width * 0.40);
+      const yOffs = vertical ? [-10, 12, -10, 8] : [-22, 24, -18, 16];
+      const baseR = vertical ? Math.min(54, Math.max(42, width * 0.135)) : Math.min(84, Math.max(62, width * 0.064));
 
-        for (let i = 0; i < 4; i++) {
-          const cx = focusX + (i - camIdx) * spacing + enterShift;
-          const cy = focusY + yOffs[i];
-          const dist = Math.abs(i - camIdx);
-          const focal = clamp(1 - dist * 0.45, 0.48, 1.0);
-          cellCenters.push({ x: cx, y: cy });
-          cellRadii.push(baseR * (0.68 + 0.34 * focal));
-          cellAlphas.push(amt * (dist < 0.6 ? 1.0 : 0.48));
-        }
-      } else if (Array.isArray(s6Journey.mobileSlots) && s6Journey.mobileSlots.length === 4) {
-        const focusIdx = s6Journey.focusIdx ?? 0;
-        for (let i = 0; i < 4; i++) {
-          const sl = s6Journey.mobileSlots[i];
-          const isCur = i === focusIdx;
-          cellCenters.push({ x: sl.x, y: sl.y });
-          cellRadii.push(isCur ? 42 : 34);
-          cellAlphas.push(amt * (isCur ? 0.98 : 0.56));
-        }
+      for (let i = 0; i < 4; i++) {
+        const cx = focusX + (i - camIdx) * spacing + enterShift;
+        const cy = focusY + yOffs[i];
+        const dist = Math.abs(i - camIdx);
+        const focal = clamp(1 - dist * 0.45, 0.48, 1.0);
+        cellCenters.push({ x: cx, y: cy });
+        cellRadii.push(baseR * (0.68 + 0.34 * focal));
+        cellAlphas.push(amt * (dist < 0.6 ? 1.0 : 0.48));
       }
 
       if (cellCenters.length === 4) {
-        const convT = smoothstep(0.86, 1.00, p6);
-        const returnArcT = smoothstep(0.75, 0.89, p6);
+        const convT = smoothstep(0.88, 1.00, p6);
+        const returnArcT = smoothstep(0.80, 0.90, p6);
 
-        // Winding continuous thread connecting Scene 5 right edge -> Cell 0 -> 1 -> 2 -> 3
-        const leadIn = vertical
-          ? { x: cellCenters[0].x, y: cellCenters[0].y - 54 }
-          : { x: Math.min(cellCenters[0].x - 160, -24), y: cellCenters[0].y - 18 };
+        const leadIn = { x: Math.min(cellCenters[0].x - (vertical ? 110 : 160), -24), y: cellCenters[0].y - (vertical ? 12 : 18) };
         const tFade = (1 - convT * 0.92) * amt;
 
         if (tFade > 0.02) {
           drawThread(
-            (u) => cubicAt(leadIn, { x: leadIn.x + (cellCenters[0].x - leadIn.x) * 0.45, y: leadIn.y + (vertical ? 18 : 22) }, { x: cellCenters[0].x - (vertical ? 12 : 70), y: cellCenters[0].y - (vertical ? 20 : 12) }, cellCenters[0], u),
-            smoothstep(0.00, 0.14, p6),
+            (u) => cubicAt(leadIn, { x: leadIn.x + (cellCenters[0].x - leadIn.x) * 0.45, y: leadIn.y + (vertical ? 16 : 22) }, { x: cellCenters[0].x - (vertical ? 45 : 70), y: cellCenters[0].y - 12 }, cellCenters[0], u),
+            smoothstep(0.00, 0.13, p6),
             tFade * 0.62,
-            vertical ? 2.2 : 3.0,
+            vertical ? 2.4 : 3.0,
             18
           );
 
@@ -1563,30 +1547,26 @@ export function createParticleLayer(canvas, { isMobile }) {
             const pB = cellCenters[i + 1];
             const reveal = smoothstep(0.18 + i * 0.17, 0.30 + i * 0.17, p6);
             if (reveal <= 0.01) continue;
-            const waveAmp = (i % 2 === 0 ? -1 : 1) * (vertical ? 14 : 38);
-            const segFn = (u) => vertical
-              ? cubicAt(pA, { x: pA.x + waveAmp, y: pA.y + (pB.y - pA.y) * 0.38 }, { x: pB.x - waveAmp * 0.6, y: pB.y - (pB.y - pA.y) * 0.36 }, pB, u)
-              : cubicAt(pA, { x: pA.x + (pB.x - pA.x) * 0.38, y: pA.y + waveAmp }, { x: pA.x + (pB.x - pA.x) * 0.64, y: pB.y - waveAmp }, pB, u);
-            drawThread(segFn, vertical ? 1.0 : reveal, tFade * 0.56, vertical ? 2.2 : 3.0, 20);
+            const waveAmp = (i % 2 === 0 ? -1 : 1) * (vertical ? 22 : 38);
+            const segFn = (u) => cubicAt(pA, { x: pA.x + (pB.x - pA.x) * 0.38, y: pA.y + waveAmp }, { x: pA.x + (pB.x - pA.x) * 0.64, y: pB.y - waveAmp }, pB, u);
+            drawThread(segFn, reveal, tFade * 0.56, vertical ? 2.4 : 3.0, 20);
           }
         }
 
-        // Slow return arc sweeping backward 3 -> 2 -> 1 -> 0 before converging
         if (returnArcT > 0.01 && convT < 0.96) {
           const arcFade = Math.sin(clamp(returnArcT, 0, 1) * Math.PI) * (1 - convT * 0.85) * amt;
           const arcFn = (u) => cubicAt(
             cellCenters[3],
-            { x: cellCenters[2].x, y: cellCenters[2].y - (vertical ? 28 : 96) },
-            { x: cellCenters[1].x, y: cellCenters[1].y - (vertical ? 28 : 96) },
+            { x: cellCenters[2].x, y: cellCenters[2].y - (vertical ? 64 : 96) },
+            { x: cellCenters[1].x, y: cellCenters[1].y - (vertical ? 64 : 96) },
             cellCenters[0],
             u
           );
-          drawArcTrail(arcFn, returnArcT, 0.48, 16, vertical ? 4.8 : 7.0, arcFade * 0.86);
+          drawArcTrail(arcFn, returnArcT, 0.48, 16, vertical ? 5.2 : 7.0, arcFade * 0.86);
           const orb = arcFn(returnArcT);
           drawDriftSpark(orb.x, orb.y, arcFade * 1.15, 0.25, time, 2.2, 1.35);
         }
 
-        // Draw the 4 Noctiluca cells (shells gently soften during 4->1 convergence!)
         for (let i = 0; i < 4; i++) {
           const c = cellCenters[i];
           const shellAlpha = cellAlphas[i] * (1 - convT);
@@ -1595,7 +1575,6 @@ export function createParticleLayer(canvas, { isMobile }) {
           }
         }
 
-        // 4 -> 1 convergence streams carrying each cell's core orb smoothly into Scene 7's composite cell!
         if (convT > 0.01) {
           convergedAlready = true;
           for (let i = 0; i < 4; i++) {
@@ -1609,22 +1588,20 @@ export function createParticleLayer(canvas, { isMobile }) {
               u
             );
             const e = convT * convT * (3 - 2 * convT);
-            drawArcTrail(pathFn, e, 0.45, 14, vertical ? 4.2 : 6.0, amt * (1 - e * 0.45) * 0.82);
+            drawArcTrail(pathFn, e, 0.45, 14, vertical ? 4.4 : 6.0, amt * (1 - e * 0.45) * 0.82);
             const pt = pathFn(e);
             drawDriftSpark(pt.x, pt.y, amt * (0.95 + 0.3 * e), 0.15, time, i * 1.6, 1.15);
           }
           if (convT > 0.55) {
             const birth = smoothstep(0.55, 1.00, convT);
-            drawOrganism(compTgt.x, compTgt.y, (vertical ? 58 : 74) * (0.62 + 0.38 * birth), birth * amt, time, 88.4, -0.62, 4, 0, 0);
+            drawOrganism(compTgt.x, compTgt.y, (vertical ? 56 : 74) * (0.62 + 0.38 * birth), birth * amt, time, 88.4, -0.62, 4, 0, 0);
           }
         }
       }
     }
 
-    // Scene 7: Scene 6's converged orb glides into the overhead sun, pours 1,650 (880 mobile)
-    // pixel-matched particles downward to BUILD the Version 2 Lightkeeper feet-first, ignites
-    // chest core + tines sequentially, holds gently with living Noctiluca sea sparkles, then
-    // disperses back into sinking particles toward Scene 8's horizon line.
+    // Scene 7: Scene 6's converged orb glides into overhead sun, builds Lightkeeper by p7=0.20,
+    // holds calm & full through p7=0.78 plateau, then disperses smoothly into rising pre-dawn water.
     if (s7Maker && s7Maker.active > 0.005) {
       ensureLkImage();
       const amt = clamp(s7Maker.active, 0, 1);
@@ -1639,22 +1616,21 @@ export function createParticleLayer(canvas, { isMobile }) {
         const collarPt = { x: fig.x + fig.w * LK_LANDMARKS.collar.x, y: fig.y + fig.h * LK_LANDMARKS.collar.y };
         const startOrb = s7Maker.origin || { x: width * (vertical ? 0.5 : 0.255), y: height * (vertical ? 0.26 : 0.51) };
 
-        const sunLiftT = vertical ? 1 : smoothstep(0.02, 0.14, p7);
-        const disperseT = vertical ? 0 : smoothstep(0.78, 0.99, p7);
-        const horizonTargetY = height * 0.54;
+        const sunLiftT = smoothstep(0.00, 0.07, p7);
+        const disperseT = smoothstep(0.78, 0.98, p7);
+        const horizonTargetY = height * (vertical ? 0.20 : 0.36);
         const curSunX = startOrb.x + (orbPt.x - startOrb.x) * sunLiftT;
         const curSunY = startOrb.y + (orbPt.y - startOrb.y) * sunLiftT + disperseT * (horizonTargetY - orbPt.y);
 
-        // Feet-first gathering progress & image crystallization mask
-        const gatherP = vertical ? smoothstep(0.04, 0.52, p7) : smoothstep(0.06, 0.42, p7);
-        const artIn = vertical ? smoothstep(0.16, 0.58, p7) : smoothstep(0.20, 0.48, p7);
-        const artOut = vertical ? 1 : (1 - smoothstep(0.78, 0.92, p7));
+        // Feet-first gathering progress & image crystallization complete by 0.20
+        const gatherP = smoothstep(0.02, 0.16, p7);
+        const artIn = smoothstep(0.06, 0.19, p7);
+        const artOut = 1 - smoothstep(0.78, 0.90, p7);
         const artAlpha = artIn * artOut * amt;
 
-        // Background living Noctiluca sea sparkles (subtle cyan + warm #FFB877 dust motes)
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const seaFade = (vertical ? amt : smoothstep(0.02, 0.18, p7)) * (1 - disperseT * 0.42);
+        const seaFade = smoothstep(0.01, 0.12, p7) * (1 - disperseT * 0.48);
         for (let i = 0; i < lkAmbient.length; i++) {
           const m = lkAmbient[i];
           const mx = ((m.x + Math.sin(time * 0.22 + m.phase) * 0.025 + 1) % 1) * width;
@@ -1669,9 +1645,8 @@ export function createParticleLayer(canvas, { isMobile }) {
         }
         ctx.globalAlpha = 1;
 
-        // Soft 360-degree elliptical downpour of light (ZERO rectangular fillRect box edges!)
-        const pourAlpha = (1 - smoothstep(0.36, 0.62, gatherP)) * amt * (1 - disperseT);
-        if (!vertical && pourAlpha > 0.01) {
+        const pourAlpha = (1 - smoothstep(0.14, 0.24, gatherP)) * amt * (1 - disperseT);
+        if (pourAlpha > 0.01) {
           const showerH = Math.max(80, fig.y + fig.h * 0.94 - curSunY);
           const showerR = showerH * 0.62;
           ctx.save();
@@ -1690,32 +1665,34 @@ export function createParticleLayer(canvas, { isMobile }) {
         }
         ctx.restore();
 
-        // True alpha-keyed Version 2 Lightkeeper revealed upward strictly behind the particle wave
         if (lkReady && artAlpha > 0.01 && lkMaskCtx) {
-          const mw = lkMaskCanvas.width;
-          const mh = lkMaskCanvas.height;
-          lkMaskCtx.globalCompositeOperation = 'source-over';
-          lkMaskCtx.clearRect(0, 0, mw, mh);
-          lkMaskCtx.drawImage(lkKeyedCanvas, 0, 0);
+          const needMaskRedraw = !(artIn >= 0.995 && lkMaskCachedCut >= 0.995) && Math.abs(artIn - lkMaskCachedCut) > 0.004;
+          if (needMaskRedraw) {
+            lkMaskCachedCut = artIn;
+            const mw = lkMaskCanvas.width;
+            const mh = lkMaskCanvas.height;
+            lkMaskCtx.globalCompositeOperation = 'source-over';
+            lkMaskCtx.clearRect(0, 0, mw, mh);
+            lkMaskCtx.drawImage(lkKeyedCanvas, 0, 0);
 
-          // Vertical feet-first reveal gradient + soft permanent outer feather
-          lkMaskCtx.globalCompositeOperation = 'destination-in';
-          const vGrad = lkMaskCtx.createLinearGradient(0, 0, 0, mh);
-          const revealCut = clamp(1.08 - artIn * 1.18, -0.18, 1.04);
-          const featherEnd = clamp(revealCut + 0.22, 0.0, 1.0);
-          if (artIn >= 0.995) {
-            vGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
-            vGrad.addColorStop(0.045, 'rgba(0,0,0,1)');
-            vGrad.addColorStop(0.955, 'rgba(0,0,0,1)');
-            vGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
-          } else {
-            vGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
-            if (revealCut > 0.02) vGrad.addColorStop(Math.min(0.98, revealCut), 'rgba(0,0,0,0)');
-            if (featherEnd > revealCut + 0.005) vGrad.addColorStop(Math.min(0.99, featherEnd), 'rgba(0,0,0,1)');
-            vGrad.addColorStop(1.0, 'rgba(0,0,0,1)');
+            lkMaskCtx.globalCompositeOperation = 'destination-in';
+            const vGrad = lkMaskCtx.createLinearGradient(0, 0, 0, mh);
+            const revealCut = clamp(1.08 - artIn * 1.18, -0.18, 1.04);
+            const featherEnd = clamp(revealCut + 0.22, 0.0, 1.0);
+            if (artIn >= 0.995) {
+              vGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
+              vGrad.addColorStop(0.045, 'rgba(0,0,0,1)');
+              vGrad.addColorStop(0.955, 'rgba(0,0,0,1)');
+              vGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
+            } else {
+              vGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
+              if (revealCut > 0.02) vGrad.addColorStop(Math.min(0.98, revealCut), 'rgba(0,0,0,0)');
+              if (featherEnd > revealCut + 0.005) vGrad.addColorStop(Math.min(0.99, featherEnd), 'rgba(0,0,0,1)');
+              vGrad.addColorStop(1.0, 'rgba(0,0,0,1)');
+            }
+            lkMaskCtx.fillStyle = vGrad;
+            lkMaskCtx.fillRect(0, 0, mw, mh);
           }
-          lkMaskCtx.fillStyle = vGrad;
-          lkMaskCtx.fillRect(0, 0, mw, mh);
 
           ctx.save();
           ctx.globalCompositeOperation = 'source-over';
@@ -1724,22 +1701,20 @@ export function createParticleLayer(canvas, { isMobile }) {
           ctx.restore();
         }
 
-        // Exact pixel-matched particle cloud (builds the figure feet-first, shimmers on edge, disperses downward!)
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const showForm = vertical ? (1 - smoothstep(0.58, 0.98, artIn) * 0.72) : (1 - smoothstep(0.32, 0.56, p7) * 0.76);
-        const dispMix = smoothstep(0.75, 0.92, p7);
-        const particlePresence = Math.max(showForm, vertical ? 0.24 : dispMix) * amt;
+        const showForm = 1 - smoothstep(0.14, 0.22, p7) * 0.76;
+        const dispMix = smoothstep(0.77, 0.92, p7);
+        const particlePresence = Math.max(showForm, dispMix, 0.24) * amt;
 
         if (particlePresence > 0.015) {
           const shimmerY = ((time / 8.2) % 1.0) * 1.15 - 0.08;
           for (let i = 0; i < lkPts.length; i++) {
             const p = lkPts[i];
-            const gStart = (1 - clamp((p.ny - 0.08) / 0.86, 0, 1)) * 0.52 + p.jitter * 0.5;
-            const gT = vertical ? smoothstep(gStart * 0.7, gStart * 0.7 + 0.36, gatherP) : smoothstep(gStart, gStart + 0.34, gatherP);
+            const gStart = (1 - clamp((p.ny - 0.08) / 0.86, 0, 1)) * 0.45 + p.jitter * 0.35;
+            const gT = smoothstep(gStart, gStart + 0.28, gatherP);
             if (gT <= 0.01) continue;
 
-            // During calm hold, keep shimmering windward edge sparks & bright highlights alive
             const holdKeep = p.windEdge || p.lum > 0.72 || p.warm === 1 ? 1.0 : 0.22;
             const eG = gT * gT * (3 - 2 * gT);
             const tx = fig.x + p.nx * fig.w;
@@ -1747,12 +1722,10 @@ export function createParticleLayer(canvas, { isMobile }) {
             let px = curSunX + (tx - curSunX) * eG;
             let py = curSunY + (ty - curSunY) * eG;
 
-            // Calm 6–9.5s idle shimmer drift (peeling gently on windward left edge)
             const driftAmt = p.windEdge ? (vertical ? 4.5 : 8.5) : (vertical ? 1.4 : 2.6);
             px += Math.sin(time * p.freq + p.phase) * driftAmt * (0.4 + 0.6 * eG);
             py += Math.cos(time * p.freq * 0.86 + p.phase * 1.3) * (driftAmt * 0.55) * (0.4 + 0.6 * eG);
 
-            // Exit dispersion: light breaks free & sinks smoothly with the sun toward Scene 8's horizon
             if (disperseT > 0.001) {
               const de = disperseT * disperseT;
               px += p.exitX * fig.w * de * 1.5;
@@ -1772,8 +1745,8 @@ export function createParticleLayer(canvas, { isMobile }) {
           ctx.globalAlpha = 1;
         }
 
-        // Chest core ignition pulse (Noctiluca cell nucleus inside the sternum)
-        const coreIgnition = (vertical ? smoothstep(0.32, 0.78, p7) : smoothstep(0.28, 0.44, p7)) * (1 - disperseT * 0.92) * amt;
+        // Chest core ignition pulse complete within entrance window (0.10-0.18)
+        const coreIgnition = smoothstep(0.10, 0.18, p7) * (1 - disperseT * 0.92) * amt;
         if (coreIgnition > 0.01) {
           const coreBreath = 0.86 + 0.14 * Math.sin(time * 0.88);
           const cR = (vertical ? 26 : 44) * coreBreath * (0.6 + 0.4 * coreIgnition);
@@ -1787,10 +1760,10 @@ export function createParticleLayer(canvas, { isMobile }) {
           ctx.fill();
         }
 
-        // Staff shaft traveling pulse + tine-by-tine ignition (center -> left -> right)
-        if (!vertical && disperseT < 0.7) {
-          const shaftPulse = smoothstep(0.32, 0.44, p7);
-          const shaftFade = (1 - smoothstep(0.46, 0.58, p7)) * amt;
+        // Staff shaft traveling pulse + tine-by-tine ignition (0.11-0.20)
+        if (disperseT < 0.7) {
+          const shaftPulse = smoothstep(0.11, 0.18, p7);
+          const shaftFade = (1 - smoothstep(0.18, 0.25, p7)) * amt;
           if (shaftPulse > 0.01 && shaftFade > 0.01) {
             const px = staffBotPt.x + (collarPt.x - staffBotPt.x) * shaftPulse;
             const py = staffBotPt.y + (collarPt.y - staffBotPt.y) * shaftPulse;
@@ -1798,26 +1771,25 @@ export function createParticleLayer(canvas, { isMobile }) {
           }
 
           LK_LANDMARKS.tines.forEach((tn, idx) => {
-            const t0 = 0.36 + idx * 0.055;
-            const tineGlow = smoothstep(t0, t0 + 0.06, p7) * (1 - smoothstep(t0 + 0.14, t0 + 0.32, p7) * 0.58) * (1 - disperseT) * amt;
+            const t0 = 0.12 + idx * 0.02;
+            const tineGlow = smoothstep(t0, t0 + 0.035, p7) * (1 - smoothstep(0.75, 0.90, p7)) * (1 - disperseT) * amt;
             if (tineGlow <= 0.02) return;
             const tx = fig.x + fig.w * tn.x;
             const ty = fig.y + fig.h * tn.y;
             const breath = 0.88 + 0.12 * Math.sin(time * 1.4 + idx * 1.2);
-            const r = (14 + tineGlow * 12) * breath;
+            const r = (12 + tineGlow * 10) * breath;
             ctx.globalAlpha = tineGlow * 0.9;
             ctx.drawImage(lkSpritePin, tx - r, ty - r, r * 2, r * 2);
           });
           ctx.globalAlpha = 1;
         }
 
-        // Live converging sun orb (takes over seamlessly from Scene 6's converged cell & sinks toward horizon on exit)
-        const sunArrive = vertical ? 1 : (1 - smoothstep(0.18, 0.48, p7) * 0.72);
-        const sunExit = vertical ? 0 : (smoothstep(0.74, 0.88, p7) * 0.88 * (1 - smoothstep(0.92, 1.00, p7) * 0.55));
+        const sunArrive = 1 - smoothstep(0.08, 0.22, p7) * 0.72;
+        const sunExit = smoothstep(0.76, 0.88, p7) * 0.88 * (1 - smoothstep(0.92, 1.00, p7) * 0.55);
         const orbVis = clamp(Math.max(sunArrive, sunExit), 0, 1) * amt;
         if (orbVis > 0.015) {
           const sunR = (vertical ? 18 : 28) * (0.94 + 0.06 * Math.sin(time * 0.78));
-          const warmMix = vertical ? 0 : smoothstep(0.78, 0.98, p7);
+          const warmMix = smoothstep(0.76, 0.98, p7);
           const gSun = ctx.createRadialGradient(curSunX, curSunY, 0, curSunX, curSunY, sunR * 2.6);
           gSun.addColorStop(0.0, `rgba(255, ${Math.round(253 - warmMix * 38)}, ${Math.round(246 - warmMix * 104)}, ${0.94 * orbVis})`);
           gSun.addColorStop(0.18, `rgba(${Math.round(224 + warmMix * 31)}, ${Math.round(246 - warmMix * 62)}, ${Math.round(255 - warmMix * 136)}, ${0.58 * orbVis})`);

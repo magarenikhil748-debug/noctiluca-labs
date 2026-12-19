@@ -65,9 +65,9 @@ const s4Heading = document.getElementById('s4-heading');
 const s4Grid = document.getElementById('s4-grid');
 
 const S4_DESKTOP_LAYOUT = [
-  { id: 'lumina-studio', corner: 'top-left',     seed: 101, tailScale: 0.92, floatPhase: 0.4, diveWin: [0.03, 0.42], openWin: [0.36, 0.62], copyWin: [0.54, 0.70] },
-  { id: 'tavero',        corner: 'top-right',    seed: 217, tailScale: 1.05, floatPhase: 2.2, diveWin: [0.00, 0.36], openWin: [0.26, 0.52], copyWin: [0.44, 0.60] },
-  { id: 'cozy-moments',  corner: 'bottom-right', seed: 353, tailScale: 0.88, floatPhase: 4.1, diveWin: [0.06, 0.48], openWin: [0.46, 0.72], copyWin: [0.64, 0.80] }
+  { id: 'lumina-studio', corner: 'top-left',     seed: 101, tailScale: 0.92, floatPhase: 0.4, diveWin: [0.01, 0.10], openWin: [0.09, 0.16], copyWin: [0.14, 0.19] },
+  { id: 'tavero',        corner: 'top-right',    seed: 217, tailScale: 1.05, floatPhase: 2.2, diveWin: [0.00, 0.09], openWin: [0.07, 0.14], copyWin: [0.12, 0.17] },
+  { id: 'cozy-moments',  corner: 'bottom-right', seed: 353, tailScale: 0.88, floatPhase: 4.1, diveWin: [0.02, 0.11], openWin: [0.11, 0.18], copyWin: [0.16, 0.20] }
 ];
 
 const S4_MOBILE_LAYOUT = [
@@ -87,8 +87,8 @@ const s5Replay = document.getElementById('s5-replay');
 const s5LiveSr = document.getElementById('s5-live-sr');
 
 const S5_BEAT_DONE_TEXT = ['Received', 'Acknowledged', 'Saved', 'Set'];
-const S5_BEAT_ACTIVE_AT = [0.16, 0.34, 0.50, 0.66];
-const S5_BEAT_DONE_AT   = [0.24, 0.44, 0.62, 0.80];
+const S5_BEAT_ACTIVE_AT = [0.02, 0.06, 0.11, 0.15];
+const S5_BEAT_DONE_AT   = [0.06, 0.11, 0.15, 0.20];
 let s5AnnouncedComplete = false;
 
 function applyScene5Beats(p, forceComplete = false) {
@@ -100,17 +100,16 @@ function applyScene5Beats(p, forceComplete = false) {
     const isAct = !isDone && p >= S5_BEAT_ACTIVE_AT[i];
     beat.classList.toggle('is-done', isDone);
     beat.classList.toggle('is-active', isAct);
-    // Never show "Running demo" or leave any stage stuck "in progress" when idle
     st.textContent = isDone ? S5_BEAT_DONE_TEXT[i] : 'Waiting';
   }
-  const showReplay = forceComplete || isMobile || p >= 0.86;
+  const showReplay = forceComplete || p >= 0.76;
   if (s5Replay) s5Replay.classList.toggle('is-visible', showReplay);
 
   if (!forceComplete && s5LiveSr) {
-    if (p >= 0.86 && !s5AnnouncedComplete) {
+    if (p >= 0.20 && !s5AnnouncedComplete) {
       s5AnnouncedComplete = true;
       s5LiveSr.textContent = 'Illustration complete: customer message received, acknowledgement returned, enquiry saved, follow-up reminder set for tomorrow at 10.';
-    } else if (p < 0.15 && s5AnnouncedComplete) {
+    } else if (p < 0.08 && s5AnnouncedComplete) {
       s5AnnouncedComplete = false;
       s5LiveSr.textContent = '';
     }
@@ -122,17 +121,19 @@ if (s5Replay) {
     if (!s5Track) return;
     e.preventDefault();
     const top = s5Track.getBoundingClientRect().top + window.scrollY;
-    const targetY = (isReduced || isMobile)
+    const targetY = isReduced
       ? top
-      : top + Math.max(0, s5Track.offsetHeight - window.innerHeight) * 0.11;
+      : top + Math.max(0, s5Track.offsetHeight - window.innerHeight) * 0.04;
     window.scrollTo({ top: targetY, behavior: isReduced ? 'auto' : 'smooth' });
   });
 }
 
 // Scene 6: The route — rightward camera follow gathering four Noctiluca cells on #hr-particles
 const s5Stage = document.getElementById('s5-stage');
+const s5Inner = s5Stage ? s5Stage.querySelector('.s5-inner') : null;
 const s6Track = document.getElementById('route');
 const s6Stage = document.getElementById('s6-stage');
+const s6Inner = s6Stage ? s6Stage.querySelector('.s6-inner') : null;
 const s6Head = document.getElementById('s6-head');
 const s6Steps = Array.from(document.querySelectorAll('.s6-step'));
 const s6Slots = [0, 1, 2, 3].map((i) => document.querySelector(`[data-s6-slot="${i}"]`));
@@ -156,13 +157,17 @@ const s8FormCol = document.getElementById('s8-form-col');
 const dawnNote = document.getElementById('contact-dawn-note');
 let contactForm = null;
 let onResetContact = null;
+let hasSent = false;
+let previewDawn = false;
+let previewCamHero = false;
+let useGsapScrub = false;
 const horizonWarmState = { p: 0, target: 0 };
 const dawnState = { p: 0, sunStyle: 0 };
 const DAWN_STACK_CREST = findHeroStackCrest();
 const DAWN_STACK_TOP = [DAWN_STACK_CREST[0], DAWN_STACK_CREST[1] + 2.9, DAWN_STACK_CREST[2]];
 const DAWN_STACK_FOOT = [DAWN_STACK_CREST[0], DAWN_STACK_CREST[1] - 0.42, DAWN_STACK_CREST[2]];
-const dawnAnim = { active: false, elapsed: 0, dur: 2.35, settled: false, startX: 0, startY: 0, startR: 42, style: 0 };
-const reverseDiveAnim = { active: false, elapsed: 0, dur: 2.0, startY: 0 };
+const dawnAnim = { active: false, elapsed: 0, dur: 2.15, settled: false, startX: 0, startY: 0, startR: 42, style: 0 };
+const reverseDiveAnim = { active: false, elapsed: 0, dur: 2.0, startY: 0, lastSetY: null };
 
 const S8_CELL_CONFIGS = [
   { id: 's8-cell-0', size: 92, seed: 101, sulcusAngle: -0.62, breathSpeed: 0.94, breathPhase: 0.2 },
@@ -181,50 +186,38 @@ const s7State = { p: 0 };
 let s6LastAnnounced = -1;
 
 function getS6FocusIndex(p) {
-  if (isMobile && s6Steps.length === 4) {
-    const mid = window.innerHeight * 0.44;
-    let best = 0;
-    let bestD = Infinity;
-    s6Steps.forEach((el, i) => {
-      const r = el.getBoundingClientRect();
-      const d = Math.abs(r.top + r.height * 0.5 - mid);
-      if (d < bestD) { bestD = d; best = i; }
-    });
-    return best;
-  }
-  if (p < 0.27) return 0;
-  if (p < 0.44) return 1;
-  if (p < 0.61) return 2;
+  if (p < 0.30) return 0;
+  if (p < 0.48) return 1;
+  if (p < 0.66) return 2;
   return 3;
 }
 
 function getScene6ProgressExact() {
   if (!s6Track || isReduced) return 0;
   const r = s6Track.getBoundingClientRect();
-  if (isMobile) {
-    const start = window.innerHeight * 0.80;
-    const dist = Math.max(1, r.height + start - window.innerHeight * 0.20);
-    return clamp((start - r.top) / dist, 0, 1);
-  }
   return clamp(-r.top / Math.max(1, s6Track.offsetHeight - window.innerHeight), 0, 1);
 }
 
 function getScene7ProgressExact() {
   if (!s7Track || isReduced) return 0;
   const r = s7Track.getBoundingClientRect();
-  if (isMobile) {
-    const start = window.innerHeight * 0.85;
-    const dist = Math.max(1, r.height + start - window.innerHeight);
-    return clamp((start - r.top) / dist, 0, 1);
-  }
   return clamp(-r.top / Math.max(1, s7Track.offsetHeight - window.innerHeight), 0, 1);
 }
 
 function resetScene67Inline() {
-  if (s5Stage) s5Stage.style.transform = '';
+  if (s5Stage) {
+    s5Stage.style.transform = '';
+    s5Stage.style.opacity = '';
+    s5Stage.classList.remove('is-handoff-fixed');
+  }
+  if (s5Inner) {
+    s5Inner.style.transform = '';
+    s5Inner.style.opacity = '';
+  }
   if (s6Stage) { s6Stage.style.opacity = ''; s6Stage.style.transform = ''; }
+  if (s6Inner) { s6Inner.style.opacity = ''; s6Inner.style.transform = ''; }
   if (s6Track) s6Track.style.pointerEvents = '';
-  s6Steps.forEach((el) => el.classList.toggle('is-focal', isReduced || isMobile));
+  s6Steps.forEach((el) => el.classList.toggle('is-focal', isReduced));
   if (s7CopyCol) { s7CopyCol.style.opacity = ''; s7CopyCol.style.transform = ''; }
   const clearEl = (el) => {
     if (!el) return;
@@ -253,60 +246,104 @@ function setS7Reveal(el, enterP, outFade) {
   el.style.filter = blurPx > 0.15 ? `blur(${blurPx.toFixed(2)}px)` : '';
 }
 
-function applyScene67Desktop(p6, p7) {
-  if (isReduced || isMobile) return;
+let lastAppliedS6P = -1;
+let lastAppliedS7P = -1;
 
-  // Keep Scene 5 100% untouched until Scene 6 actually starts
-  if (p6 <= 0.001) {
-    if (s5Stage) s5Stage.style.transform = '';
-    if (s6Stage) { s6Stage.style.opacity = '0'; s6Stage.style.transform = 'translate3d(26vw, 0, 0)'; }
+function applyScene67(p6, p7) {
+  if (isReduced) return;
+  lastAppliedS6P = p6;
+  lastAppliedS7P = p7;
+
+  if (p6 <= 0.005) {
+    if (s5Stage) {
+      s5Stage.style.transform = '';
+      s5Stage.style.opacity = '';
+      s5Stage.classList.remove('is-handoff-fixed');
+    }
+    if (s5Inner) {
+      s5Inner.style.transform = '';
+      s5Inner.style.opacity = '';
+    }
+    if (s6Stage) {
+      s6Stage.style.opacity = '0';
+      if (!isMobile) s6Stage.style.transform = 'translate3d(26vw, 0, 0)';
+      else s6Stage.style.transform = '';
+    }
+    if (s6Inner) {
+      s6Inner.style.opacity = '';
+      s6Inner.style.transform = isMobile ? 'translate3d(-76vw, 0, 0)' : '';
+    }
     if (s6Track) s6Track.style.pointerEvents = 'none';
     s6Steps.forEach((el) => el.classList.remove('is-focal'));
   } else {
-    // Follow the rightward ray: Scene 5 slips left while Scene 6 glides in from right!
     const panT = smoothstep(0.00, 0.13, p6);
     const s5Out = 1 - smoothstep(0.00, 0.11, p6);
-    if (s5Stage) {
-      s5Stage.style.transform = `translate3d(${(-panT * 38).toFixed(2)}vw, 0, 0)`;
-      s5Stage.style.opacity = s5Out.toFixed(4);
+
+    if (isMobile) {
+      // Mobile horizontal exit RIGHT while Scene 6 enters from the LEFT, clipped strictly to stage
+      const inHandoff = p6 < 0.16;
+      const s5SlideOut = 1 - smoothstep(0.00, 0.075, p6);
+      if (s5Stage) {
+        s5Stage.classList.toggle('is-handoff-fixed', inHandoff);
+        s5Stage.style.opacity = inHandoff ? '1' : '0';
+        s5Stage.style.transform = '';
+      }
+      if (s5Inner) {
+        s5Inner.style.transform = `translate3d(${(panT * 84).toFixed(2)}vw, 0, 0)`;
+        s5Inner.style.opacity = s5SlideOut.toFixed(4);
+      }
+      const s6Exit = 1 - smoothstep(0.86, 0.98, p6);
+      const s6Op = smoothstep(0.045, 0.135, p6) * s6Exit * (p7 > 0.02 ? 0 : 1);
+      if (s6Stage) {
+        s6Stage.style.opacity = s6Op > 0.005 ? '1' : '0';
+        s6Stage.style.transform = '';
+      }
+      if (s6Inner) {
+        s6Inner.style.opacity = s6Op.toFixed(4);
+        s6Inner.style.transform = `translate3d(${(-(1 - panT) * 76).toFixed(2)}vw, 0, 0)`;
+      }
+      if (s6Track) s6Track.style.pointerEvents = s6Op > 0.35 ? 'auto' : 'none';
+    } else {
+      if (s5Stage) {
+        s5Stage.style.transform = `translate3d(${(-panT * 38).toFixed(2)}vw, 0, 0)`;
+        s5Stage.style.opacity = s5Out.toFixed(4);
+      }
+      const s6Exit = 1 - smoothstep(0.86, 0.98, p6);
+      const s6Op = smoothstep(0.02, 0.13, p6) * s6Exit * (p7 > 0.02 ? 0 : 1);
+      if (s6Stage) {
+        s6Stage.style.opacity = s6Op.toFixed(4);
+        s6Stage.style.transform = `translate3d(${((1 - panT) * 28).toFixed(2)}vw, 0, 0)`;
+      }
+      if (s6Track) s6Track.style.pointerEvents = s6Op > 0.35 ? 'auto' : 'none';
     }
-    const s6Exit = 1 - smoothstep(0.84, 0.96, p6);
-    const s6Op = smoothstep(0.02, 0.13, p6) * s6Exit * (p7 > 0.02 ? 0 : 1);
-    if (s6Stage) {
-      s6Stage.style.opacity = s6Op.toFixed(4);
-      s6Stage.style.transform = `translate3d(${((1 - panT) * 28).toFixed(2)}vw, 0, 0)`;
-    }
-    if (s6Track) s6Track.style.pointerEvents = s6Op > 0.35 ? 'auto' : 'none';
 
     const fi = getS6FocusIndex(p6);
-    s6Steps.forEach((el, i) => el.classList.toggle('is-focal', i === fi && p6 > 0.06 && p6 < 0.88));
-    if (s6LiveSr && p6 > 0.08 && p6 < 0.88 && s6LastAnnounced !== fi) {
+    s6Steps.forEach((el, i) => el.classList.toggle('is-focal', i === fi && p6 > 0.05 && p6 < 0.90));
+    if (s6LiveSr && p6 > 0.06 && p6 < 0.88 && s6LastAnnounced !== fi) {
       s6LastAnnounced = fi;
       s6LiveSr.textContent = S6_STEP_NAMES[fi];
     }
   }
 
-  // Restore Scene 5 opacity cleanly when reversed before Scene 6
-  if (p6 <= 0.001 && s5Stage) s5Stage.style.opacity = '';
-
-  // Hold the Lightkeeper & founder note cleanly beside it, then recede on exit toward dawn.
-  const copyOut = 1 - smoothstep(0.76, 0.87, p7);
-  setS7Reveal(s7Label, smoothstep(0.36, 0.43, p7), copyOut);
+  // Scene 7: Lightkeeper & founder note finish condensing by p7=0.20, HOLD steady 0.20..0.78 (58%), fade out 0.78..0.89
+  const dawnGate = (hasSent || previewDawn) && dawnState.p > 0.02 ? 0 : 1;
+  const copyOut = (1 - smoothstep(0.78, 0.89, p7)) * dawnGate;
+  setS7Reveal(s7Label, smoothstep(0.06, 0.13, p7), copyOut);
   s7Words.forEach((w, i) => {
-    const t0 = 0.38 + i * 0.014;
-    setS7Reveal(w, smoothstep(t0, t0 + 0.055, p7), copyOut);
+    const t0 = 0.08 + i * 0.008;
+    setS7Reveal(w, smoothstep(t0, t0 + 0.04, p7), copyOut);
   });
-  setS7Reveal(s7Note, smoothstep(0.46, 0.56, p7), copyOut);
-  setS7Reveal(s7Signature, smoothstep(0.53, 0.60, p7), copyOut);
+  setS7Reveal(s7Note, smoothstep(0.11, 0.18, p7), copyOut);
+  setS7Reveal(s7Signature, smoothstep(0.13, 0.19, p7), copyOut);
   s7Commits.forEach((li, i) => {
-    const t0 = 0.57 + i * 0.022;
-    setS7Reveal(li, smoothstep(t0, t0 + 0.055, p7), copyOut);
+    const t0 = 0.14 + i * 0.014;
+    setS7Reveal(li, smoothstep(t0, t0 + 0.04, p7), copyOut);
   });
   if (s7CopyCol) {
-    s7CopyCol.style.opacity = '1';
+    s7CopyCol.style.opacity = dawnGate > 0 ? '1' : '0';
     s7CopyCol.style.transform = 'none';
   }
-  const s7Interactive = smoothstep(0.40, 0.54, p7) * copyOut > 0.25;
+  const s7Interactive = smoothstep(0.14, 0.22, p7) * copyOut > 0.25;
   if (s7Track) s7Track.style.pointerEvents = s7Interactive ? 'auto' : 'none';
 }
 
@@ -329,6 +366,7 @@ function setupContactForm() {
   const submitError = document.getElementById('contact-submit-error');
   const dawnHeading = document.getElementById('contact-dawn-heading');
   const backBeginBtn = document.getElementById('contact-back-begin');
+  const sendAnotherBtn = document.getElementById('contact-send-another');
 
   const nameErr = document.getElementById('contact-name-error');
   const businessErr = document.getElementById('contact-business-error');
@@ -615,7 +653,6 @@ function setupContactForm() {
       dawnAnim.active = false;
       dawnAnim.settled = true;
       contactForm.classList.remove('is-dawn-leaving');
-      contactForm.hidden = true;
       if (dawnNote) {
         dawnNote.classList.remove('is-entering');
         dawnNote.hidden = false;
@@ -626,7 +663,10 @@ function setupContactForm() {
     onScrollSync();
   }
 
-  function resetContactAfterDive() {
+  function resetContactAfterDive(focusName = false) {
+    hasSent = false;
+    previewDawn = false;
+    previewCamHero = false;
     dawnAnim.active = false;
     dawnAnim.settled = false;
     dawnState.p = 0;
@@ -647,36 +687,56 @@ function setupContactForm() {
       if (el) el.setAttribute('aria-invalid', 'false');
     });
     if (interestGroup) interestGroup.setAttribute('aria-invalid', 'false');
-    [nameErr, interestErr, messageErr, contactErr, submitError].forEach((err) => {
+    [nameErr, businessErr, interestErr, messageErr, contactErr, submitError].forEach((err) => {
       if (err) { err.hidden = true; err.textContent = ''; }
     });
     renderErrorSummary([]);
     syncMessageMetrics();
     syncChoiceUI(false);
     onScrollSync();
+    if (focusName && nameInput) {
+      window.requestAnimationFrame(() => nameInput.focus());
+    }
   }
   onResetContact = resetContactAfterDive;
 
   function triggerReverseDive() {
     if (reverseDiveAnim.active) return;
     if (isReduced || !ocean) {
-      resetContactAfterDive();
       scrollToSection('hr-track');
       return;
     }
     reverseDiveAnim.active = true;
     reverseDiveAnim.elapsed = 0;
     reverseDiveAnim.startY = window.scrollY || document.documentElement.scrollTop || 0;
+    reverseDiveAnim.lastSetY = reverseDiveAnim.startY;
     document.documentElement.style.scrollBehavior = 'auto';
-    if (dawnNote) dawnNote.classList.add('is-entering');
     if (particles && particles.flareSpark) particles.flareSpark(0);
     if (window.location.search.includes('dawn=1') && window.history?.replaceState) {
       window.history.replaceState(null, '', `${window.location.pathname}#hr-track`);
     }
   }
 
+  const cancelDiveOnUserInput = () => {
+    if (!reverseDiveAnim.active) return;
+    reverseDiveAnim.active = false;
+    reverseDiveAnim.lastSetY = null;
+    document.documentElement.style.scrollBehavior = '';
+  };
+  window.addEventListener('wheel', cancelDiveOnUserInput, { passive: true });
+  window.addEventListener('touchstart', cancelDiveOnUserInput, { passive: true });
+  window.addEventListener('keydown', (e) => {
+    if (!reverseDiveAnim.active) return;
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
+      cancelDiveOnUserInput();
+    }
+  }, { passive: true });
+
   const previewParams = new URLSearchParams(window.location.search);
   if (previewParams.get('dawn') === '1') {
+    previewDawn = true;
+    hasSent = true;
+    previewCamHero = previewParams.get('cam') === 'hero';
     applyDawnState({
       name: previewParams.get('name') ?? 'Meera',
       interest: previewParams.get('interest') || 'organised',
@@ -687,6 +747,12 @@ function setupContactForm() {
   if (backBeginBtn) {
     backBeginBtn.addEventListener('click', () => {
       triggerReverseDive();
+    });
+  }
+
+  if (sendAnotherBtn) {
+    sendAnotherBtn.addEventListener('click', () => {
+      resetContactAfterDive(true);
     });
   }
 
@@ -753,6 +819,7 @@ function setupContactForm() {
         throw new Error('Request failed');
       }
 
+      hasSent = true;
       applyDawnState({ name: body.name ?? payload.name, interest: pickedInterest, animate: true });
     } catch {
       if (submitError) {
@@ -908,7 +975,7 @@ function getScene3ProgressExact() {
 }
 
 function getScene4ProgressExact() {
-  if (!s4Track || isReduced || isMobile) return 0;
+  if (!s4Track || isReduced) return 0;
   const r = s4Track.getBoundingClientRect();
   return clamp(-r.top / Math.max(1, s4Track.offsetHeight - window.innerHeight), 0, 1);
 }
@@ -916,12 +983,6 @@ function getScene4ProgressExact() {
 function getScene5ProgressExact() {
   if (!s5Track || isReduced) return 0;
   const r = s5Track.getBoundingClientRect();
-  if (isMobile) {
-    const startTop = window.innerHeight * 0.82;
-    const endBot = window.innerHeight * 0.88;
-    const dist = Math.max(1, r.height + startTop - endBot);
-    return clamp((startTop - r.top) / dist, 0, 1);
-  }
   return clamp(-r.top / Math.max(1, s5Track.offsetHeight - window.innerHeight), 0, 1);
 }
 
@@ -965,7 +1026,10 @@ const s5State = { p: 0 };
 let triggers = [];
 
 function clearTriggers() {
-  triggers.forEach((tr) => { if (tr && typeof tr.kill === 'function') tr.kill(); });
+  triggers.forEach((tr) => {
+    if (tr && tr.animation && typeof tr.animation.kill === 'function') tr.animation.kill();
+    if (tr && typeof tr.kill === 'function') tr.kill();
+  });
   triggers = [];
 }
 
@@ -982,8 +1046,8 @@ function applyScene2State(p) {
     return;
   }
 
-  const exitFade = 1 - smoothstep(0.81, 0.89, p);
-  const s2HeadIn = smoothstep(0.00, 0.08, p);
+  const exitFade = 1 - smoothstep(0.82, 0.95, p);
+  const s2HeadIn = smoothstep(0.00, 0.07, p);
   const headOp = s2HeadIn * exitFade;
 
   if (s2Heading) {
@@ -992,25 +1056,26 @@ function applyScene2State(p) {
     s2Heading.style.transform = `translate3d(0, ${hy.toFixed(2)}px, 0)`;
   }
 
-  const lineStarts = [0.09, 0.25, 0.41, 0.57];
-  const lineFull = [0.19, 0.35, 0.51, 0.67];
+  // All 4 quotes finish arriving by p = 0.18, holding STILL across 0.18..0.82 (64% plateau)
+  const lineStarts = [0.04, 0.07, 0.10, 0.13];
+  const lineFull = [0.09, 0.12, 0.15, 0.18];
 
   for (let i = 0; i < s2Lines.length; i++) {
     const li = s2Lines[i];
     const arrive = smoothstep(lineStarts[i], lineFull[i], p);
-    const nextStart = i < 3 ? lineStarts[i + 1] : 0.85;
-    const isCurrent = smoothstep(lineStarts[i], lineFull[i], p) * (1 - smoothstep(nextStart, nextStart + 0.12, p));
-    const settled = smoothstep(lineFull[i], 0.78, p);
-    const textOp = arrive * (0.64 + 0.36 * Math.max(isCurrent, 0.35 * settled)) * exitFade;
+    const nextStart = i < 3 ? lineStarts[i + 1] : 0.86;
+    const isCurrent = smoothstep(lineStarts[i], lineFull[i], p) * (1 - smoothstep(nextStart, nextStart + 0.06, p));
+    const settled = smoothstep(lineFull[i], 0.22, p);
+    const textOp = arrive * (0.82 + 0.18 * Math.max(isCurrent, settled)) * exitFade;
     const ly = (1 - arrive) * 14 - (1 - exitFade) * 12;
 
     li.style.opacity = textOp.toFixed(4);
     li.style.transform = `translate3d(0, ${ly.toFixed(2)}px, 0)`;
-    li.classList.toggle('is-interactive', p > 0.08 && p < 0.84 && textOp > 0.18);
+    li.classList.toggle('is-interactive', p > 0.06 && p < 0.88 && textOp > 0.18);
 
-    const present = smoothstep(0.00, 0.09, p) * 0.20;
-    const activeGlow = arrive * (0.58 + 0.42 * isCurrent);
-    const gatherBoost = smoothstep(0.84, 0.95, p) * 0.45;
+    const present = smoothstep(0.00, 0.06, p) * 0.25;
+    const activeGlow = arrive * (0.68 + 0.32 * isCurrent);
+    const gatherBoost = smoothstep(0.84, 0.96, p) * 0.45;
     sparkEnergies[i] = clamp(Math.max(present, activeGlow) + gatherBoost, 0, 1);
   }
 }
@@ -1044,16 +1109,17 @@ function applyCellVisual(i, t) {
 function applyScene3Desktop(p) {
   if (!s3Track || isReduced || isMobile) return;
 
-  const headIn = smoothstep(0.00, 0.12, p);
+  const headIn = smoothstep(0.00, 0.07, p);
   if (s3Heading) {
     s3Heading.style.opacity = headIn.toFixed(4);
     s3Heading.style.transform = `translate3d(0, ${((1 - headIn) * 18).toFixed(2)}px, 0)`;
   }
 
+  // Entrance completes at p = 0.19; cells hold steady through p = 0.96 -> seamless dive into Scene 4
   const win = [
-    [0.06, 0.28],
-    [0.24, 0.46],
-    [0.42, 0.64]
+    [0.02, 0.11],
+    [0.06, 0.15],
+    [0.10, 0.19]
   ];
   for (let i = 0; i < 3; i++) {
     const t = smoothstep(win[i][0], win[i][1], p);
@@ -1061,7 +1127,7 @@ function applyScene3Desktop(p) {
     applyCellVisual(i, t);
   }
 
-  const closeIn = smoothstep(0.62, 0.78, p);
+  const closeIn = smoothstep(0.12, 0.20, p);
   if (s3Closing) {
     s3Closing.style.opacity = closeIn.toFixed(4);
     s3Closing.style.transform = `translate3d(0, ${((1 - closeIn) * 12).toFixed(2)}px, 0)`;
@@ -1104,20 +1170,23 @@ function resetScene5Inline() {
   applyScene5Beats(isReduced ? 1 : 0, isReduced);
 }
 
-// Desktop Scene 5: ONLY fades Scene 4 out when p5 > 0.001 (Scene 4 stays 100% untouched at p5 === 0)
-// All 4 story fragments stay visible as readable HTML throughout the scene!
-function applyScene5Desktop(p) {
-  if (!s5Track || isReduced || isMobile) return;
+// Unified Scene 5: fades Scene 4 out softly at p5 > 0.001, forms all copy by p5 = 0.18, holds 0.18..0.80
+function applyScene5(p) {
+  if (!s5Track || isReduced) return;
 
   if (p <= 0.001) {
-    if (s4Heading) s4Heading.style.opacity = smoothstep(0.18, 0.34, s4State.p).toFixed(4);
-    s4Entries.forEach(({ card, media, copy, cfg }) => {
-      const openT = smoothstep(cfg.openWin[0], cfg.openWin[1], s4State.p);
-      const copyT = smoothstep(cfg.copyWin[0], cfg.copyWin[1], s4State.p);
-      media.style.opacity = smoothstep(cfg.openWin[0], cfg.openWin[0] + 0.09, s4State.p).toFixed(4);
-      copy.style.opacity = copyT.toFixed(4);
-      card.classList.toggle('is-interactive', openT > 0.55);
-    });
+    if (!isMobile) {
+      if (s4Heading) s4Heading.style.opacity = smoothstep(0.06, 0.14, s4State.p).toFixed(4);
+      s4Entries.forEach(({ card, media, copy, cfg }) => {
+        const openT = smoothstep(cfg.openWin[0], cfg.openWin[1], s4State.p);
+        const copyT = smoothstep(cfg.copyWin[0], cfg.copyWin[1], s4State.p);
+        media.style.opacity = smoothstep(cfg.openWin[0], cfg.openWin[0] + 0.05, s4State.p).toFixed(4);
+        copy.style.opacity = copyT.toFixed(4);
+        card.classList.toggle('is-interactive', openT > 0.55);
+      });
+    } else {
+      applyScene4Mobile(s4State.p);
+    }
     if (s5Head) { s5Head.style.opacity = '0'; s5Head.style.transform = 'translate3d(0, 14px, 0)'; }
     if (s5Flow) { s5Flow.style.opacity = '0'; }
     s5Track.style.pointerEvents = 'none';
@@ -1126,17 +1195,25 @@ function applyScene5Desktop(p) {
   }
 
   // Softly fade Scene 4 out as outgoing light leaves Cozy Moments
-  const s4Out = 1 - smoothstep(0.00, 0.16, p);
-  if (s4Heading) s4Heading.style.opacity = (smoothstep(0.18, 0.34, s4State.p) * s4Out).toFixed(4);
-  s4Entries.forEach(({ card, media, copy, cfg }) => {
-    const copyT = smoothstep(cfg.copyWin[0], cfg.copyWin[1], s4State.p);
-    media.style.opacity = (smoothstep(cfg.openWin[0], cfg.openWin[0] + 0.09, s4State.p) * s4Out).toFixed(4);
-    copy.style.opacity = (copyT * s4Out).toFixed(4);
-    card.classList.toggle('is-interactive', p < 0.05);
-  });
+  const s4Out = 1 - smoothstep(0.00, 0.09, p);
+  if (!isMobile) {
+    if (s4Heading) s4Heading.style.opacity = (smoothstep(0.06, 0.14, s4State.p) * s4Out).toFixed(4);
+    s4Entries.forEach(({ card, media, copy, cfg }) => {
+      const copyT = smoothstep(cfg.copyWin[0], cfg.copyWin[1], s4State.p);
+      media.style.opacity = (smoothstep(cfg.openWin[0], cfg.openWin[0] + 0.05, s4State.p) * s4Out).toFixed(4);
+      copy.style.opacity = (copyT * s4Out).toFixed(4);
+      card.classList.toggle('is-interactive', p < 0.04);
+    });
+  } else {
+    if (s4Heading) s4Heading.style.opacity = s4Out.toFixed(4);
+    s4Entries.forEach(({ card }, slot) => {
+      if (slot === 2) card.style.opacity = s4Out.toFixed(4);
+      card.classList.toggle('is-interactive', slot === 2 && p < 0.04);
+    });
+  }
 
-  const headIn = smoothstep(0.10, 0.24, p);
-  const flowIn = smoothstep(0.14, 0.26, p);
+  const headIn = smoothstep(0.04, 0.14, p);
+  const flowIn = smoothstep(0.06, 0.16, p);
 
   if (s5Head) {
     s5Head.style.opacity = headIn.toFixed(4);
@@ -1149,16 +1226,46 @@ function applyScene5Desktop(p) {
   applyScene5Beats(p, false);
 }
 
+// Mobile sticky Scene 4 sequence: heading + one centered project view per reading plateau (62% total held)
+function applyScene4Mobile(p) {
+  if (!s4Track || isReduced || !isMobile) return;
+  const headIn = smoothstep(0.00, 0.08, p) * (1 - smoothstep(0.88, 0.98, p));
+  if (s4Heading) {
+    s4Heading.style.opacity = headIn.toFixed(4);
+    s4Heading.style.transform = `translate3d(0, ${((1 - smoothstep(0.00, 0.08, p)) * 12).toFixed(2)}px, 0)`;
+  }
+  const slotWins = [
+    [0.01, 0.09, 0.33, 0.37],
+    [0.35, 0.41, 0.60, 0.64],
+    [0.62, 0.67, 0.86, 0.96]
+  ];
+  s4Entries.forEach(({ card, media, wrap, frameCanvas, copy }, idx) => {
+    const w = slotWins[idx] || slotWins[2];
+    const inT = smoothstep(w[0], w[1], p);
+    const outT = 1 - smoothstep(w[2], w[3], p);
+    const vis = inT * outT;
+    card.style.opacity = vis.toFixed(4);
+    card.classList.toggle('is-interactive', vis > 0.45);
+    const unfold = clamp(inT, 0, 1);
+    const iy = ((1 - unfold) * 14).toFixed(2);
+    const ix = ((1 - unfold) * 10).toFixed(2);
+    const rad = Math.round(18 + (1 - unfold) * 60);
+    media.style.opacity = '1';
+    wrap.style.clipPath = `inset(${iy}% ${ix}% ${iy}% ${ix}% round ${rad}px)`;
+    frameCanvas.style.opacity = unfold.toFixed(4);
+    copy.style.opacity = smoothstep(0.15, 0.85, unfold).toFixed(4);
+    copy.style.transform = `translate3d(0, ${((1 - unfold) * 8).toFixed(2)}px, 0)`;
+  });
+}
+
 // Desktop Scene 4 sequence (100% scroll-driven & reversible):
-//  1. Service labels fade out; all 3 Scene 3 cells sink deeper leaving short upward trails while water darkens
-//  2. "What we've built" appears subtly
-//  3. Each settled cell opens its membrane into a soft rounded project window (corner core & tail remain!)
-//  4. All three sit gently floating together on one screen (Tavero middle & larger)
+//  1. Dive + open completes by p=0.20 (20% entrance)
+//  2. All three hold steady and legible across 0.20..0.85 (65% plateau)
 function applyScene4Desktop(p) {
   if (!s4Track || isReduced || isMobile) return;
 
   if (s4DeepWater) {
-    s4DeepWater.style.opacity = smoothstep(0.00, 0.34, p).toFixed(4);
+    s4DeepWater.style.opacity = smoothstep(0.00, 0.16, p).toFixed(4);
   }
 
   // Restore Scene 3 cleanly when reversed back to p = 0
@@ -1178,26 +1285,25 @@ function applyScene4Desktop(p) {
   }
 
   // 1. Fade Scene 3 labels, heading & closing line quietly away
-  const labelsOut = 1 - smoothstep(0.00, 0.14, p);
-  if (s3Heading) s3Heading.style.opacity = (smoothstep(0.00, 0.12, s3State.p) * labelsOut).toFixed(4);
+  const labelsOut = 1 - smoothstep(0.00, 0.07, p);
+  if (s3Heading) s3Heading.style.opacity = (smoothstep(0.00, 0.07, s3State.p) * labelsOut).toFixed(4);
   if (s3Closing) {
-    s3Closing.style.opacity = (smoothstep(0.62, 0.78, s3State.p) * labelsOut).toFixed(4);
-    s3Closing.classList.toggle('is-interactive', p < 0.04);
+    s3Closing.style.opacity = (smoothstep(0.12, 0.20, s3State.p) * labelsOut).toFixed(4);
+    s3Closing.classList.toggle('is-interactive', p < 0.03);
   }
   s3Copies.forEach((copy, i) => {
     if (copy) copy.style.opacity = (smoothstep(0.26, 0.95, s3CellP[i]) * labelsOut).toFixed(4);
   });
-  s3Items.forEach((it) => it.classList.toggle('is-interactive', p < 0.04));
+  s3Items.forEach((it) => it.classList.toggle('is-interactive', p < 0.03));
 
   // 2. Heading appears subtly as cells approach the seabed
-  const headIn = smoothstep(0.18, 0.34, p);
+  const headIn = smoothstep(0.06, 0.14, p);
   if (s4Heading) {
     s4Heading.style.opacity = headIn.toFixed(4);
     s4Heading.style.transform = `translate3d(0, ${((1 - headIn) * 16).toFixed(2)}px, 0)`;
   }
 
-  // 3. Each Scene 3 cell visibly dives deeper into the seabed (compensated against .s3-stage unstick)
-  //    then rises softly to settle & unfurl its membrane into the rounded project window.
+  // 3. Each Scene 3 cell visibly dives deeper into the seabed
   const vh = window.innerHeight;
   s4Entries.forEach(({ card, media, wrap, frameCanvas, copy, cfg, slot }) => {
     const rawDive = clamp((p - cfg.diveWin[0]) / Math.max(1e-4, cfg.diveWin[1] - cfg.diveWin[0]), 0, 1);
@@ -1215,7 +1321,6 @@ function applyScene4Desktop(p) {
       const ir = item.getBoundingClientRect();
       const baseCX = ir.left + ir.width * 0.5;
       const baseCY = ir.top + Math.min(ir.height * 0.44, 165);
-      // Remember the cell's calm viewport Y at Scene 3 rest (approximated by subtracting scroll past s4 top)
       const s4Scroll = Math.max(0, -(s4Track.getBoundingClientRect().top));
       const startScreenY = baseCY + s4Scroll;
       const diveArc = Math.sin(diveT * Math.PI) * Math.min(115, vh * 0.14);
@@ -1223,7 +1328,7 @@ function applyScene4Desktop(p) {
       const dx = (tgtCX - baseCX) * diveT;
       const dy = desiredScreenY - baseCY;
       const scale = 1 - diveT * 0.20 + openT * 0.12;
-      const fadeOut = 1 - smoothstep(cfg.openWin[0] + 0.04, cfg.openWin[1] - 0.02, p);
+      const fadeOut = 1 - smoothstep(cfg.openWin[0] + 0.02, cfg.openWin[1] - 0.01, p);
 
       btn.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
       btn.style.opacity = (smoothstep(0.00, 0.62, s3CellP[slot]) * fadeOut).toFixed(4);
@@ -1233,14 +1338,13 @@ function applyScene4Desktop(p) {
       s4DiveCells[slot].t = diveT * (1 - openT * 0.85);
     }
 
-    // Membrane window opens from a soft rounded sphere center out to exact 22px window
     const ix = ((1 - openT) * 34).toFixed(2);
     const iy = ((1 - openT) * 30).toFixed(2);
     const rad = Math.round(22 + (1 - openT) * 260);
 
-    media.style.opacity = smoothstep(cfg.openWin[0], cfg.openWin[0] + 0.09, p).toFixed(4);
+    media.style.opacity = smoothstep(cfg.openWin[0], cfg.openWin[0] + 0.05, p).toFixed(4);
     wrap.style.clipPath = `inset(${iy}% ${ix}% ${iy}% ${ix}% round ${rad}px)`;
-    frameCanvas.style.opacity = smoothstep(cfg.openWin[0] + 0.06, cfg.openWin[1], p).toFixed(4);
+    frameCanvas.style.opacity = smoothstep(cfg.openWin[0] + 0.03, cfg.openWin[1], p).toFixed(4);
 
     copy.style.opacity = copyT.toFixed(4);
     copy.style.transform = `translate3d(0, ${((1 - copyT) * 12).toFixed(2)}px, 0)`;
@@ -1387,248 +1491,102 @@ function setupScrollTriggers() {
   }
 
   if (typeof window.gsap === 'undefined' || typeof window.ScrollTrigger === 'undefined') {
+    useGsapScrub = false;
     onScrollSync();
     return;
   }
 
   window.gsap.registerPlugin(window.ScrollTrigger);
+  useGsapScrub = true;
 
-  // scrub: true locks progress 1:1 to native scroll -> ZERO rubber-band lag or stuck reverse!
-  if (s2Track) {
-    const t2 = window.ScrollTrigger.create({
-      trigger: s2Track,
-      start: 'top 14%',
-      end: 'bottom bottom',
-      scrub: true,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        s2State.p = clamp(self.progress, 0, 1);
-        applyScene2State(s2State.p);
-      },
-      onRefresh: (self) => {
-        s2State.p = clamp(self.progress, 0, 1);
-        applyScene2State(s2State.p);
-      }
+  const makeScrubbedStateTrigger = (triggerEl, start, end, stateObj, onStep) => {
+    if (!triggerEl) return;
+    const runStep = () => {
+      stateObj.p = clamp(stateObj.p, 0, 1);
+      onStep();
+    };
+    stateObj.p = 0;
+    const tl = window.gsap.timeline({
+      paused: true,
+      onUpdate: runStep,
+      onComplete: runStep,
+      onReverseComplete: runStep
     });
-    triggers.push(t2);
-  }
+    tl.to(stateObj, { p: 1, ease: 'none', duration: 1 });
+    triggers.push(window.ScrollTrigger.create({
+      trigger: triggerEl,
+      start,
+      end,
+      scrub: 1.1,
+      animation: tl,
+      invalidateOnRefresh: true,
+      onUpdate: runStep,
+      onScrubComplete: runStep,
+      onLeaveBack: () => {
+        if (stateObj.p < 0.01) { stateObj.p = 0; runStep(); }
+      },
+      onRefresh: runStep
+    }));
+  };
+
+  makeScrubbedStateTrigger(s2Track, 'top 14%', 'bottom bottom', s2State, () => applyScene2State(s2State.p));
 
   if (s3Track && !isMobile) {
-    const t3 = window.ScrollTrigger.create({
-      trigger: s3Track,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: true,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        s3State.p = clamp(self.progress, 0, 1);
-        if (s4State.p <= 0.001) applyScene3Desktop(s3State.p);
-      },
-      onRefresh: (self) => {
-        s3State.p = clamp(self.progress, 0, 1);
-        if (s4State.p <= 0.001) applyScene3Desktop(s3State.p);
-      }
+    makeScrubbedStateTrigger(s3Track, 'top top', 'bottom bottom', s3State, () => {
+      if (s4State.p <= 0.001) applyScene3Desktop(s3State.p);
     });
-    triggers.push(t3);
   } else if (s3Track && isMobile) {
     if (s3Heading) {
-      triggers.push(window.ScrollTrigger.create({
-        trigger: s3Heading,
-        start: 'top 90%',
-        end: 'top 42%',
-        scrub: true,
-        invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          const h = clamp(self.progress, 0, 1);
-          s3Heading.style.opacity = h.toFixed(4);
-          s3Heading.style.transform = `translate3d(0, ${((1 - h) * 16).toFixed(2)}px, 0)`;
-        }
-      }));
+      const hObj = { p: 0 };
+      makeScrubbedStateTrigger(s3Heading, 'top 92%', 'top 72%', hObj, () => {
+        s3Heading.style.opacity = hObj.p.toFixed(4);
+        s3Heading.style.transform = `translate3d(0, ${((1 - hObj.p) * 16).toFixed(2)}px, 0)`;
+      });
     }
 
     s3Items.forEach((item, i) => {
-      triggers.push(window.ScrollTrigger.create({
-        trigger: item,
-        start: 'top 86%',
-        end: 'top 28%',
-        scrub: true,
-        invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          const p = clamp(self.progress, 0, 1);
-          s3CellP[i] = p;
-          applyCellVisual(i, p);
-        }
-      }));
+      const cObj = { p: 0 };
+      makeScrubbedStateTrigger(item, 'top 90%', 'top 52%', cObj, () => {
+        s3CellP[i] = cObj.p;
+        applyCellVisual(i, cObj.p);
+      });
     });
 
     if (s3Closing) {
-      triggers.push(window.ScrollTrigger.create({
-        trigger: s3Closing,
-        start: 'top 94%',
-        end: 'top 64%',
-        scrub: true,
-        invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          const c = clamp(self.progress, 0, 1);
-          s3Closing.style.opacity = c.toFixed(4);
-          s3Closing.style.transform = `translate3d(0, ${((1 - c) * 12).toFixed(2)}px, 0)`;
-          s3Closing.classList.toggle('is-interactive', c > 0.3);
-        }
-      }));
+      const clObj = { p: 0 };
+      makeScrubbedStateTrigger(s3Closing, 'top 94%', 'top 72%', clObj, () => {
+        s3Closing.style.opacity = clObj.p.toFixed(4);
+        s3Closing.style.transform = `translate3d(0, ${((1 - clObj.p) * 12).toFixed(2)}px, 0)`;
+        s3Closing.classList.toggle('is-interactive', clObj.p > 0.3);
+      });
     }
   }
 
-  // Scene 4: desktop dive-and-open sequence; mobile compact reversible card reveal
+  // Scene 4: scrubbed 1.1s desktop dive-and-open or mobile sticky triad
   if (s4Track && !isMobile) {
-    triggers.push(window.ScrollTrigger.create({
-      trigger: s4Track,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: true,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        s4State.p = clamp(self.progress, 0, 1);
-        if (s5State.p <= 0.001) applyScene4Desktop(s4State.p);
-      },
-      onRefresh: (self) => {
-        s4State.p = clamp(self.progress, 0, 1);
-        if (s5State.p <= 0.001) applyScene4Desktop(s4State.p);
-      }
-    }));
+    makeScrubbedStateTrigger(s4Track, 'top top', 'bottom bottom', s4State, () => {
+      if (s5State.p <= 0.001) applyScene4Desktop(s4State.p);
+    });
   } else if (s4Track && isMobile) {
-    if (s4Heading) {
-      triggers.push(window.ScrollTrigger.create({
-        trigger: s4Heading,
-        start: 'top 92%',
-        end: 'top 52%',
-        scrub: true,
-        invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          const v = clamp(self.progress, 0, 1);
-          s4Heading.style.opacity = v.toFixed(4);
-          s4Heading.style.transform = `translate3d(0, ${((1 - v) * 12).toFixed(2)}px, 0)`;
-        }
-      }));
-    }
-
-    s4Entries.forEach(({ media, wrap, frameCanvas, copy }) => {
-      triggers.push(window.ScrollTrigger.create({
-        trigger: media,
-        start: 'top 92%',
-        end: 'top 46%',
-        scrub: true,
-        invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          const v = clamp(self.progress, 0, 1);
-          media.style.opacity = smoothstep(0.0, 0.55, v).toFixed(4);
-          const iy = ((1 - v) * 18).toFixed(2);
-          const ix = ((1 - v) * 12).toFixed(2);
-          const rad = Math.round(18 + (1 - v) * 70);
-          wrap.style.clipPath = `inset(${iy}% ${ix}% ${iy}% ${ix}% round ${rad}px)`;
-          frameCanvas.style.opacity = smoothstep(0.15, 0.85, v).toFixed(4);
-          copy.style.opacity = smoothstep(0.25, 0.95, v).toFixed(4);
-          copy.style.transform = `translate3d(0, ${((1 - v) * 10).toFixed(2)}px, 0)`;
-        }
-      }));
+    makeScrubbedStateTrigger(s4Track, 'top top', 'bottom bottom', s4State, () => {
+      if (s5State.p <= 0.001) applyScene4Mobile(s4State.p);
     });
   }
 
-  // Scene 5: ONE GSAP ScrollTrigger timeline for handoff + all 4 story beats (reversible!)
-  if (s5Track && !isMobile) {
-    triggers.push(window.ScrollTrigger.create({
-      trigger: s5Track,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: true,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        s5State.p = clamp(self.progress, 0, 1);
-        applyScene5Desktop(s5State.p);
-      },
-      onRefresh: (self) => {
-        s5State.p = clamp(self.progress, 0, 1);
-        applyScene5Desktop(s5State.p);
-      }
-    }));
-  } else if (s5Track && isMobile) {
-    triggers.push(window.ScrollTrigger.create({
-      trigger: s5Track,
-      start: 'top 82%',
-      end: 'bottom 88%',
-      scrub: true,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        s5State.p = clamp(self.progress, 0, 1);
-        applyScene5Beats(s5State.p, false);
-      },
-      onRefresh: (self) => {
-        s5State.p = clamp(self.progress, 0, 1);
-        applyScene5Beats(s5State.p, false);
-      }
-    }));
-  }
+  // Scene 5: scrubbed 1.1s unified sticky timeline
+  makeScrubbedStateTrigger(s5Track, 'top top', 'bottom bottom', s5State, () => {
+    applyScene5(s5State.p);
+  });
 
-  // Scene 6: rightward pan gathering 4 Noctiluca cells (desktop sticky; mobile vertical flow)
-  if (s6Track && !isMobile) {
-    triggers.push(window.ScrollTrigger.create({
-      trigger: s6Track,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: true,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        s6State.p = clamp(self.progress, 0, 1);
-        applyScene67Desktop(s6State.p, s7State.p);
-      },
-      onRefresh: (self) => {
-        s6State.p = clamp(self.progress, 0, 1);
-        applyScene67Desktop(s6State.p, s7State.p);
-      }
-    }));
-  } else if (s6Track && isMobile) {
-    triggers.push(window.ScrollTrigger.create({
-      trigger: s6Track,
-      start: 'top 80%',
-      end: 'bottom 20%',
-      scrub: true,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => { s6State.p = clamp(self.progress, 0, 1); },
-      onRefresh: (self) => { s6State.p = clamp(self.progress, 0, 1); }
-    }));
-  }
+  // Scene 6: scrubbed 1.1s rightward pan gathering 4 Noctiluca cells (desktop & mobile)
+  makeScrubbedStateTrigger(s6Track, 'top top', 'bottom bottom', s6State, () => {
+    applyScene67(s6State.p, s7State.p);
+  });
 
-  // Scene 7: the converged current opens into a sustained founder note.
-  if (s7Track && !isMobile) {
-    triggers.push(window.ScrollTrigger.create({
-      trigger: s7Track,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: true,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        s7State.p = clamp(self.progress, 0, 1);
-        applyScene67Desktop(s6State.p, s7State.p);
-      },
-      onRefresh: (self) => {
-        s7State.p = clamp(self.progress, 0, 1);
-        applyScene67Desktop(s6State.p, s7State.p);
-      }
-    }));
-  } else if (s7Track && isMobile) {
-    triggers.push(window.ScrollTrigger.create({
-      trigger: s7Track,
-      start: 'top 85%',
-      end: 'bottom bottom',
-      scrub: true,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        s7State.p = clamp(self.progress, 0, 1);
-      },
-      onRefresh: (self) => {
-        s7State.p = clamp(self.progress, 0, 1);
-      }
-    }));
-  }
+  // Scene 7: scrubbed 1.1s Lightkeeper reveal & sustained plateau
+  makeScrubbedStateTrigger(s7Track, 'top top', 'bottom bottom', s7State, () => {
+    applyScene67(s6State.p, s7State.p);
+  });
 
   window.ScrollTrigger.refresh();
 }
@@ -1730,8 +1688,8 @@ function scrollToSection(id, addHistory = true) {
 
   const align = () => {
     let targetY = section.getBoundingClientRect().top + window.scrollY;
-    if (id === 'work' && !isMobile) {
-      targetY += Math.max(0, s4Track.offsetHeight - window.innerHeight) * 0.84;
+    if (id === 'work') {
+      targetY += Math.max(0, s4Track.offsetHeight - window.innerHeight) * (isMobile ? 0.18 : 0.35);
     }
     window.scrollTo(0, targetY);
   };
@@ -1799,73 +1757,94 @@ let lastHdrDeep = null;
 let lastHdrContact = null;
 let lastHdrDawn = null;
 let lastHdrScrolled = null;
-let lastBodySettled = null;
-let lastSurfActive = null;
+let lastBodyInView8 = null;
 let s8MobileFrame = 0;
-let s8MobileDtAcc = 0;
+const s8MobileDtAcc = [0, 0, 0];
+const isPerfMode = new URLSearchParams(window.location.search).get('perf') === '1';
+const perfLog = isPerfMode ? [] : null;
+const perfBoundaryLog = isPerfMode ? [] : null;
 
-// Always mirror exact native scroll progress directly -> guarantees Scene 2 never gets stuck on fast reverse!
-function onScrollSync() {
-  const hp = getHeroProgress();
-  updateHeroScenes(hp);
+function getContactEnterProgress() {
+  if (!contactTrack) return 0;
+  const top = contactTrack.getBoundingClientRect().top;
+  return clamp((window.innerHeight - top) / Math.max(1, window.innerHeight * 0.72), 0, 1);
+}
 
-  if (!isReduced) {
-    const exact2 = getScene2ProgressExact();
-    if (Math.abs(exact2 - s2State.p) > 0.0005 || exact2 === 0 || exact2 === 1) {
-      s2State.p = exact2;
-      applyScene2State(exact2);
-    }
-    if (!isMobile) {
-      const exact3 = getScene3ProgressExact();
-      const exact4 = getScene4ProgressExact();
-      const exact5 = getScene5ProgressExact();
-      s3State.p = exact3;
-      s4State.p = exact4;
-      s5State.p = exact5;
-      if (exact4 <= 0.001) applyScene3Desktop(exact3);
-      if (exact5 <= 0.001) applyScene4Desktop(exact4);
-      applyScene5Desktop(exact5);
-    } else {
-      const exact5 = getScene5ProgressExact();
-      s5State.p = exact5;
-      applyScene5Beats(exact5, false);
-    }
-    const exact6 = getScene6ProgressExact();
-    const exact7 = getScene7ProgressExact();
-    s6State.p = exact6;
-    s7State.p = exact7;
-    if (!isMobile) applyScene67Desktop(exact6, exact7);
+function getDawnAmountNow(contactEnterVal) {
+  if (previewCamHero) return 1;
+  if (!(hasSent || previewDawn)) return 0;
+  const formVis = smoothstep(0.32, 0.96, contactEnterVal);
+  const riseEnv = dawnAnim.active
+    ? smoothstep(0.14, 0.90, clamp(dawnAnim.elapsed / dawnAnim.dur, 0, 1))
+    : 1;
+  return formVis * riseEnv;
+}
+
+function onScrollSyncHeaderAndTrack(hp, contactTop, contactEnter, dawnNow) {
+  if (contactTrack) {
+    const sentShowing = Boolean((hasSent || previewDawn) && !previewCamHero);
+    contactTrack.classList.toggle('is-dawn', sentShowing);
+    if (dawnNote) dawnNote.hidden = !sentShowing;
   }
 
   if (header) {
     const deep = hp > 0.78 || s2State.p > 0.02 || s3State.p > 0.01 || s4State.p > 0.01 || s5State.p > 0.01 || s6State.p > 0.01;
-    const contactTop = contactTrack ? contactTrack.getBoundingClientRect().top : window.innerHeight * 2;
-    const mobileContact = Boolean(contactTrack && contactTop < window.innerHeight * 0.82);
-    const contactMode = isMobile ? mobileContact : (s7State.p >= 0.80 || mobileContact);
-    const wantDeep = deep && !contactMode;
-    const wantContact = contactMode || dawnState.p > 0.01;
-    const wantDawn = dawnState.p > 0.01;
-    const wantScrolled = contactMode && contactTop < -12 && dawnState.p <= 0.01;
+    const contactMode = contactTrack ? contactTop < window.innerHeight * 0.80 : false;
+    const wantDeep = deep && !contactMode && dawnNow <= 0.02 && !previewCamHero;
+    const wantDawn = dawnNow > 0.15;
+    const wantContact = (contactMode && !wantDawn) || (dawnNow > 0.02 && !wantDawn);
+    const wantScrolled = contactMode && contactTop < -12 && !wantDawn;
     if (wantDeep !== lastHdrDeep) { header.classList.toggle('is-submerged', wantDeep); lastHdrDeep = wantDeep; }
     if (wantContact !== lastHdrContact) { header.classList.toggle('is-contact', wantContact); lastHdrContact = wantContact; }
     if (wantDawn !== lastHdrDawn) { header.classList.toggle('is-dawn', wantDawn); lastHdrDawn = wantDawn; }
     if (wantScrolled !== lastHdrScrolled) { header.classList.toggle('is-contact-scrolled', wantScrolled); lastHdrScrolled = wantScrolled; }
-    if (s7Track && isMobile) {
-      const mOut = contactTop < window.innerHeight * 0.60
-        ? clamp((contactTop - window.innerHeight * 0.14) / Math.max(1, window.innerHeight * 0.46), 0, 1)
-        : 1;
-      const nextOp = mOut < 0.999 ? mOut.toFixed(4) : '';
-      if (s7Track.style.opacity !== nextOp) s7Track.style.opacity = nextOp;
-    }
-    const settled8 = Boolean(
-      contactTrack && (contactTop <= window.innerHeight * 0.25 || (!isMobile && s7State.p >= 0.96) || dawnState.p > 0.01)
-    );
-    const wantSettled = !isReduced && settled8;
-    if (wantSettled !== lastBodySettled) {
-      document.body.classList.toggle('is-scene8-settled', wantSettled);
-      lastBodySettled = wantSettled;
+  }
+
+  const wantInView8 = Boolean(!isReduced && (previewCamHero || (contactTrack && contactTop <= window.innerHeight * 0.12 && !dawnAnim.active)));
+  if (wantInView8 !== lastBodyInView8) {
+    document.body.classList.toggle('is-scene8-inview', wantInView8);
+    lastBodyInView8 = wantInView8;
+  }
+}
+
+function onScrollSync() {
+  if (reverseDiveAnim.active && reverseDiveAnim.lastSetY !== null) {
+    const curY = window.scrollY || document.documentElement.scrollTop || 0;
+    if (Math.abs(curY - reverseDiveAnim.lastSetY) > 16) {
+      reverseDiveAnim.active = false;
+      reverseDiveAnim.lastSetY = null;
+      document.documentElement.style.scrollBehavior = '';
     }
   }
+
+  const hp = previewCamHero ? 0 : getHeroProgress();
+  updateHeroScenes(hp);
+
+  if (!isReduced && !useGsapScrub) {
+    const exact2 = getScene2ProgressExact();
+    s2State.p = exact2;
+    applyScene2State(exact2);
+    if (!isMobile) {
+      const exact3 = getScene3ProgressExact();
+      const exact4 = getScene4ProgressExact();
+      s3State.p = exact3;
+      s4State.p = exact4;
+      if (exact4 <= 0.001) applyScene3Desktop(exact3);
+    } else {
+      s4State.p = getScene4ProgressExact();
+    }
+    s5State.p = getScene5ProgressExact();
+    applyScene5(s5State.p);
+    s6State.p = getScene6ProgressExact();
+    s7State.p = getScene7ProgressExact();
+    applyScene67(s6State.p, s7State.p);
+  }
+
+  const contactTop = contactTrack ? contactTrack.getBoundingClientRect().top : window.innerHeight * 2;
+  const contactEnter = getContactEnterProgress();
+  const dawnNow = getDawnAmountNow(contactEnter);
+  dawnState.p = dawnNow;
+  onScrollSyncHeaderAndTrack(hp, contactTop, contactEnter, dawnNow);
 }
 
 window.addEventListener('resize', handleResize, { passive: true });
@@ -1897,8 +1876,7 @@ reducedQuery.addEventListener('change', (e) => {
     stopLoop();
     clearTriggers();
     document.body.classList.remove('has-particles');
-    document.body.classList.remove('is-scene8-settled');
-    if (stage) stage.classList.remove('is-surface-active');
+    document.body.classList.remove('is-scene8-inview');
     updateHeroScenes(0.5);
     applyScene2State(0);
     resetScene3Inline();
@@ -1926,6 +1904,7 @@ function frame(now) {
   }
 
   const rawFrameSec = Math.max(0, (now - prevTime) * 0.001);
+  const frameMs = now - prevTime;
   const dt = Math.min(0.05, rawFrameSec);
   const wallDt = Math.min(0.25, rawFrameSec);
   prevTime = now;
@@ -1934,9 +1913,7 @@ function frame(now) {
   if (dawnAnim.active) {
     dawnAnim.elapsed += dawnAnim.elapsed === 0 ? 0.016 : wallDt;
     const rawT = clamp(dawnAnim.elapsed / dawnAnim.dur, 0, 1);
-    dawnState.p = Math.max(0.02, smoothstep(0.14, 0.90, rawT));
-    if (rawT >= 0.16 && contactForm && !contactForm.hidden) {
-      contactForm.hidden = true;
+    if (rawT >= 0.16 && contactForm && contactForm.classList.contains('is-dawn-leaving')) {
       contactForm.classList.remove('is-dawn-leaving');
     }
     if (rawT >= 0.48 && dawnNote && dawnNote.classList.contains('is-entering')) {
@@ -1945,7 +1922,6 @@ function frame(now) {
     if (rawT >= 1) {
       dawnAnim.active = false;
       dawnAnim.settled = true;
-      dawnState.p = 1;
     }
   }
 
@@ -1955,61 +1931,59 @@ function frame(now) {
     const rt = clamp(reverseDiveAnim.elapsed / reverseDiveAnim.dur, 0, 1);
     const re = rt < 0.5 ? 4 * rt * rt * rt : 1 - Math.pow(-2 * rt + 2, 3) / 2;
     const nextY = reverseDiveAnim.startY * (1 - re);
+    reverseDiveAnim.lastSetY = nextY;
     window.scrollTo(0, nextY);
     onScrollSync();
-    dawnState.p = Math.max(0, 1 - smoothstep(0.0, 0.56, rt));
     reversePlunge = Math.sin(clamp(rt * 1.08, 0, 1) * Math.PI);
     if (rt >= 1) {
       reverseDiveAnim.active = false;
+      reverseDiveAnim.lastSetY = null;
       document.documentElement.style.scrollBehavior = '';
-      if (onResetContact) onResetContact();
-      else dawnState.p = 0;
     }
   }
 
-  const targetP = getHeroProgress();
+  const targetP = previewCamHero ? 0 : getHeroProgress();
   smoothedP += (targetP - smoothedP) * (1 - Math.exp(-dt * 12.0));
-  // Tight 24/s follow -> instant, zero-lag reverse feel without losing silky subpixel interpolation
-  smoothedS2 += (s2State.p - smoothedS2) * (1 - Math.exp(-dt * 24.0));
-  smoothedS3 += (s3State.p - smoothedS3) * (1 - Math.exp(-dt * 24.0));
-  smoothedS4 += (s4State.p - smoothedS4) * (1 - Math.exp(-dt * 22.0));
-  smoothedS5 += (s5State.p - smoothedS5) * (1 - Math.exp(-dt * 24.0));
-  smoothedS6 += (s6State.p - smoothedS6) * (1 - Math.exp(-dt * 22.0));
-  smoothedS7 += (s7State.p - smoothedS7) * (1 - Math.exp(-dt * 18.0));
-  // Scrolling out of Scene 7 rises smoothly through lightening water to the quiet pre-dawn surface;
-  // full sunrise (dawnProgress) waits strictly for confirmed form submission.
+  smoothedS2 += (s2State.p - smoothedS2) * (1 - Math.exp(-dt * 36.0));
+  smoothedS3 += (s3State.p - smoothedS3) * (1 - Math.exp(-dt * 36.0));
+  smoothedS4 += (s4State.p - smoothedS4) * (1 - Math.exp(-dt * 36.0));
+  smoothedS5 += (s5State.p - smoothedS5) * (1 - Math.exp(-dt * 36.0));
+  smoothedS6 += (s6State.p - smoothedS6) * (1 - Math.exp(-dt * 36.0));
+  smoothedS7 += (s7State.p - smoothedS7) * (1 - Math.exp(-dt * 32.0));
+  if (useGsapScrub && (Math.abs(s6State.p - lastAppliedS6P) > 1e-4 || Math.abs(s7State.p - lastAppliedS7P) > 1e-4 || (s6State.p <= 0.005 && s5Stage && s5Stage.classList.contains('is-handoff-fixed')))) {
+    applyScene67(s6State.p, s7State.p);
+  }
+
+  // Scrolling out of Scene 7 begins the continuous pre-dawn transition (~75% of Scene 7 exit),
+  // never reaching full dawn from scroll alone. Post-send dawn is strictly scroll-driven via dawnAmount.
   const contactTop = contactTrack ? contactTrack.getBoundingClientRect().top : window.innerHeight * 2;
-  const s7EndRise = isMobile ? 0 : smoothstep(0.82, 1.00, smoothedS7) * 0.38;
-  const contactEnter = contactTrack
-    ? (isMobile
-        ? clamp((window.innerHeight * 0.96 - contactTop) / Math.max(1, window.innerHeight * 0.70), 0, 1)
-        : clamp((window.innerHeight - contactTop) / Math.max(1, window.innerHeight * 0.68), 0, 1))
-    : 0;
-  const preDawnProgress = isMobile
-    ? contactEnter
+  const s7EndRise = smoothstep(0.74, 1.00, smoothedS7) * 0.46;
+  const contactEnter = getContactEnterProgress();
+  const preDawnProgress = previewCamHero
+    ? 0
     : clamp(s7EndRise + (1 - s7EndRise) * contactEnter, 0, 1);
   horizonWarmState.p += (horizonWarmState.target - horizonWarmState.p) * (1 - Math.exp(-dt * 4.5));
-  const dawnProgress = dawnState.p;
+  const dawnProgress = getDawnAmountNow(contactEnter);
+  dawnState.p = dawnProgress;
+  onScrollSyncHeaderAndTrack(targetP, contactTop, contactEnter, dawnProgress);
   const surfProgress = Math.max(preDawnProgress, dawnProgress);
 
   parallaxX += (rawPX - parallaxX) * (1 - Math.exp(-dt * 4));
   parallaxY += (rawPY - parallaxY) * (1 - Math.exp(-dt * 4));
 
   let st = null;
-  const heroVisible = ((targetP < 0.99 || smoothedP < 0.999) && (s2State.p < 0.14 || smoothedS2 < 0.14)) || surfProgress > 0.005;
-  const wantSurfActive = surfProgress > 0.002;
-  const wantFrameSettled = preDawnProgress >= 0.76 || dawnProgress > 0.01;
-  const keepDeepWater = 1 - smoothstep(0.02, 0.72, surfProgress);
+  const heroVisible = previewCamHero || ((targetP < 0.99 || smoothedP < 0.999) && (s2State.p < 0.14 || smoothedS2 < 0.14)) || smoothedS7 > 0.38 || surfProgress > 0.002;
+  const keepDeepWater = (1 - smoothstep(0.68, 0.96, smoothedS7)) * (1 - smoothstep(0.02, 0.65, surfProgress));
   const nextS2Op = (smoothstep(0.00, 0.12, s2State.p) * keepDeepWater).toFixed(4);
-  const nextS4Op = (smoothstep(0.00, 0.34, s4State.p) * keepDeepWater).toFixed(4);
+  const nextS4Op = (smoothstep(0.00, 0.25, s4State.p) * keepDeepWater).toFixed(4);
   const nextS7RiseOp = ocean ? '0' : (surfProgress * 0.94).toFixed(4);
   if (ocean && heroVisible) {
     st = ocean.render({
       dt,
       time: elapsed,
-      progress: smoothedP,
-      parallaxX,
-      parallaxY,
+      progress: previewCamHero ? 0 : smoothedP,
+      parallaxX: previewCamHero ? 0 : parallaxX,
+      parallaxY: previewCamHero ? 0 : parallaxY,
       mobileFlag: isMobile,
       dawn: dawnProgress,
       preDawn: preDawnProgress,
@@ -2022,23 +1996,23 @@ function frame(now) {
 
   if (particles) {
     syncParticleAnchors();
-    const underwater = clamp(Math.max(smoothstep(0.76, 0.98, smoothedP), smoothstep(0.0, 0.14, smoothedS2)), 0, 1);
+    const blockOverlaysForDawn = dawnProgress > 0.02 || previewCamHero;
+    const underwater = blockOverlaysForDawn ? 0 : clamp(Math.max(smoothstep(0.76, 0.98, smoothedP), smoothstep(0.0, 0.14, smoothedS2)), 0, 1);
     const r3Top = s3Track ? s3Track.getBoundingClientRect().top : window.innerHeight;
     const mobileS2Fade = isMobile ? clamp(r3Top / Math.max(1, window.innerHeight * 0.45), 0, 1) : 1;
-    // Instant spark restore when reversing past Scene 3 into Scene 2!
-    const s2Active = smoothstep(0.00, 0.06, smoothedS2) * (isMobile ? mobileS2Fade : (1 - smoothstep(0.00, 0.03, smoothedS3)));
+    const s2Active = blockOverlaysForDawn ? 0 : (smoothstep(0.00, 0.06, smoothedS2) * (isMobile ? mobileS2Fade : (1 - smoothstep(0.00, 0.03, smoothedS3))));
     const s2Converge = smoothstep(0.84, 0.96, smoothedS2);
-    const s3Gather = !isMobile && smoothedS3 > 0.005 && smoothedS3 < 0.74 && smoothedS4 < 0.03
+    const s3Gather = (!blockOverlaysForDawn && !isMobile && smoothedS3 > 0.005 && smoothedS3 < 0.74 && smoothedS4 < 0.03)
       ? { active: 1, progress: smoothedS3, targets: getS3Targets() }
       : null;
 
-    const s4DiveActive = !isMobile && smoothedS4 > 0.01 && smoothedS4 < 0.68
+    const s4DiveActive = (!blockOverlaysForDawn && !isMobile && smoothedS4 > 0.01 && smoothedS4 < 0.68)
       ? Math.sin(clamp(smoothedS4 / 0.68, 0, 1) * Math.PI)
       : 0;
     const s4Dive = s4DiveActive > 0.01 ? { active: s4DiveActive, cells: s4DiveCells } : null;
 
     let s5Current = null;
-    if (s5Track && s5Anchors.every(Boolean) && (smoothedS5 > 0.002 || (isMobile && s5Track.getBoundingClientRect().top < window.innerHeight * 1.15))) {
+    if (!blockOverlaysForDawn && s5Track && s5Anchors.every(Boolean) && smoothedS5 > 0.002 && smoothedS6 < 0.14) {
       const s5r = s5Track.getBoundingClientRect();
       const vh = window.innerHeight;
       if (s5r.top < vh * 1.15 && s5r.bottom > -vh * 0.15) {
@@ -2054,9 +2028,7 @@ function frame(now) {
               y: isMobile ? cr.top + cr.height * 0.98 : Math.max(36, cr.top + cr.height * 0.88)
             }
           : { x: window.innerWidth * (isMobile ? 0.12 : 0.82), y: window.innerHeight * 0.25 };
-        const active = isMobile
-          ? clamp((vh * 1.05 - s5r.top) / Math.max(1, vh * 0.28), 0, 1) * clamp(s5r.bottom / Math.max(1, vh * 0.35), 0, 1)
-          : smoothstep(0.001, 0.05, smoothedS5) * (1 - smoothstep(0.01, 0.14, smoothedS6));
+        const active = smoothstep(0.001, 0.05, smoothedS5) * (1 - smoothstep(0.01, 0.12, smoothedS6));
         s5Current = {
           active,
           progress: smoothedS5,
@@ -2078,25 +2050,16 @@ function frame(now) {
       : { x: window.innerWidth * 0.255, y: window.innerHeight * 0.51 };
 
     let s6Journey = null;
-    if (s6Track && (isMobile ? smoothedS7 < 0.44 : (smoothedS6 > 0.002 && smoothedS7 < 0.09))) {
+    if (!blockOverlaysForDawn && s6Track && smoothedS6 > 0.002 && smoothedS7 < 0.09) {
       const s6r = s6Track.getBoundingClientRect();
       const vh = window.innerHeight;
       if (s6r.top < vh * 1.15 && s6r.bottom > -vh * 0.15) {
-        const mobileSlots = isMobile
-          ? s6Slots.map((el) => {
-              if (!el) return { x: 72, y: vh * 0.5 };
-              const r = el.getBoundingClientRect();
-              return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
-            })
-          : null;
-        const active = isMobile
-          ? clamp((vh * 1.05 - s6r.top) / Math.max(1, vh * 0.28), 0, 1) * clamp(s6r.bottom / Math.max(1, vh * 0.25), 0, 1) * (1 - smoothstep(0.18, 0.42, smoothedS7))
-          : smoothstep(0.002, 0.06, smoothedS6) * (1 - smoothstep(0.00, 0.06, smoothedS7));
+        const active = smoothstep(0.002, 0.06, smoothedS6) * (1 - smoothstep(0.00, 0.06, smoothedS7));
         s6Journey = {
           active,
           progress: smoothedS6,
           vertical: isMobile,
-          mobileSlots,
+          mobileSlots: null,
           focusIdx: getS6FocusIndex(smoothedS6),
           compTarget: compCenter
         };
@@ -2104,16 +2067,14 @@ function frame(now) {
     }
 
     const s7ContactMask = contactTrack
-      ? clamp((contactTop - window.innerHeight * 0.56) / Math.max(1, window.innerHeight * 0.44), 0, 1)
+      ? clamp((contactTop - window.innerHeight * 0.42) / Math.max(1, window.innerHeight * 0.58), 0, 1)
       : 1;
     let s7Maker = null;
-    if (s7Track && s7ContactMask > 0.005 && (isMobile || smoothedS7 > 0.002)) {
+    if (!blockOverlaysForDawn && s7Track && s7ContactMask > 0.005 && smoothedS7 > 0.002) {
       const s7r = s7Track.getBoundingClientRect();
       const vh = window.innerHeight;
       if (s7r.top < vh * 1.15 && s7r.bottom > -vh * 0.15) {
-        const active = (isMobile
-          ? clamp((vh * 1.02 - s7r.top) / Math.max(1, vh * 0.25), 0, 1)
-          : smoothstep(0.001, 0.04, smoothedS7)) * s7ContactMask;
+        const active = smoothstep(0.001, 0.04, smoothedS7) * s7ContactMask;
         s7Maker = {
           active,
           progress: smoothedS7,
@@ -2131,13 +2092,13 @@ function frame(now) {
       ? projectWorldPoint(st.vp, st.cam.target[0], 0, -1400, 1, 1)
       : null;
     const surfaceHorizonRatio = preDawnProgress > 0.35
-      ? (projH ? clamp(projH.y, 0.12, 0.52) : lerp(isMobile ? 0.175 : 0.175, 0.45, dawnProgress))
+      ? (projH ? clamp(projH.y, 0.12, 0.52) : lerp(0.175, 0.45, dawnProgress))
       : 0;
-    const surfaceLife = smoothstep(0.45, 0.92, preDawnProgress) * (1 - smoothstep(0.05, 0.75, dawnProgress));
+    const surfaceLife = blockOverlaysForDawn ? 0 : (smoothstep(0.45, 0.92, preDawnProgress) * (1 - smoothstep(0.05, 0.55, dawnProgress)));
 
     let dawnCellRise = null;
     let dawnLightkeeper = null;
-    if (st && st.vp && (dawnAnim.active || dawnProgress > 0.08)) {
+    if (st && st.vp && (dawnAnim.active || dawnProgress > 0.15) && !previewCamHero) {
       const sunPt = projectWorldPoint(
         st.vp,
         st.cam.eye[0] + DAWN_SUN_DIR[0] * 900,
@@ -2156,7 +2117,7 @@ function frame(now) {
           endY: sunPt.y,
           radius: dawnAnim.startR,
           style: dawnState.sunStyle,
-          vis: 1 - smoothstep(0.84, 1.0, rawT)
+          vis: (1 - smoothstep(0.84, 1.0, rawT)) * smoothstep(0.15, 0.65, dawnProgress + 0.35)
         };
       }
       if (dawnProgress > 0.25 && !reverseDiveAnim.active) {
@@ -2168,7 +2129,7 @@ function frame(now) {
             baseY: basePt.y,
             topY: topPt.y,
             sunX: sunPt ? sunPt.x : window.innerWidth * 0.56,
-            vis: smoothstep(0.28, 0.78, dawnProgress)
+            vis: smoothstep(0.28, 0.80, dawnProgress)
           };
         }
       }
@@ -2204,17 +2165,40 @@ function frame(now) {
     const contactIn = contactTop < window.innerHeight && contactTrack.getBoundingClientRect().bottom > 0
       ? clamp((window.innerHeight - contactTop) / Math.max(1, window.innerHeight * 0.72), 0, 1)
       : 0;
-    const hideDim = (dawnAnim.active || dawnProgress > 0.05 || reverseDiveAnim.active) ? 1 : 0;
-    nextPartOp = (!hideDim && contactIn > 0.001) ? (1 - 0.14 * contactIn).toFixed(3) : '';
+    const hideDim = (dawnAnim.active || dawnProgress > 0.05 || reverseDiveAnim.active || previewCamHero) ? 1 : 0;
+    nextPartOp = previewCamHero ? '0' : ((!hideDim && contactIn > 0.001) ? (1 - 0.14 * contactIn).toFixed(3) : '');
   }
 
-  // Batched DOM writes AFTER all getBoundingClientRect() reads to prevent forced synchronous layout
-  if (stage && wantSurfActive !== lastSurfActive) { stage.classList.toggle('is-surface-active', wantSurfActive); lastSurfActive = wantSurfActive; }
-  if (wantFrameSettled !== lastBodySettled) { document.body.classList.toggle('is-scene8-settled', wantFrameSettled); lastBodySettled = wantFrameSettled; }
+  // Batched DOM writes cleanly without position-toggle reflows
   if (s2Depth && s2Depth.style.opacity !== nextS2Op) s2Depth.style.opacity = nextS2Op;
   if (s4DeepWater && s4DeepWater.style.opacity !== nextS4Op) s4DeepWater.style.opacity = nextS4Op;
   if (s7DawnRise && s7DawnRise.style.opacity !== nextS7RiseOp) s7DawnRise.style.opacity = nextS7RiseOp;
   if (nextPartOp !== null && particleCanvas.style.opacity !== nextPartOp) particleCanvas.style.opacity = nextPartOp;
+
+  if (previewCamHero && stage && stage.nextElementSibling) {
+    stage.nextElementSibling.style.opacity = '0';
+  }
+
+  if (isPerfMode && frameMs > 0 && frameMs < 1000) {
+    perfLog.push(frameMs);
+    const inBoundary = smoothedS7 >= 0.65 && preDawnProgress <= 0.995;
+    if (inBoundary) perfBoundaryLog.push(frameMs);
+    if (perfLog.length % 20 === 0 || (inBoundary && (perfBoundaryLog.length % 2 === 0 || frameMs > 40))) {
+      const sample = perfBoundaryLog.length >= 6 ? perfBoundaryLog : perfLog;
+      const sorted = sample.slice().sort((a, b) => a - b);
+      const maxMs = sorted[sorted.length - 1] || 0;
+      const p95Ms = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] || 0;
+      const over50 = sample.filter((v) => v > 50).length;
+      const over100 = sample.filter((v) => v > 100).length;
+      document.body.dataset.perfMaxMs = maxMs.toFixed(2);
+      document.body.dataset.perfP95Ms = p95Ms.toFixed(2);
+      document.body.dataset.perfOver50 = String(over50);
+      document.body.dataset.perfOver100 = String(over100);
+      document.body.dataset.perfSamples = String(sample.length);
+      document.body.dataset.dawnAmt = dawnProgress.toFixed(3);
+      document.body.dataset.preDawn = preDawnProgress.toFixed(3);
+    }
+  }
 
   // Render Scene 3 living cells through Scene 3 AND while diving into Scene 4
   if (s3Track) {
@@ -2222,7 +2206,7 @@ function frame(now) {
     const vh = window.innerHeight;
     const nearS3 = isMobile
       ? (r3.top < vh * 1.25 && r3.bottom > -vh * 0.25)
-      : ((smoothedS3 > 0.005 || s2State.p > 0.90) && smoothedS4 < 0.62);
+      : ((smoothedS3 > 0.005 || s2State.p > 0.90) && smoothedS4 < 0.20);
     if (nearS3) {
       for (let i = 0; i < svcCells.length; i++) {
         if (svcCells[i] && (isMobile || s3CellP[i] > 0.01)) {
@@ -2239,30 +2223,41 @@ function frame(now) {
     }
   }
 
-  // Render Scene 8 Q3 living Noctiluca choice cells only while form is visible (30Hz cadence on mobile)
-  if (contactTrack && surfProgress > 0.25 && (!contactForm || !contactForm.hidden)) {
-    s8MobileFrame += 1;
-    s8MobileDtAcc += dt;
-    if (!isMobile || s8MobileFrame % 2 === 1) {
-      const cellDt = isMobile ? s8MobileDtAcc : dt;
-      s8MobileDtAcc = 0;
+  // Render Scene 8 Q3 living Noctiluca choice cells when approaching view (staggered 1 cell/frame on mobile)
+  if (contactTrack && contactTop < window.innerHeight * 0.95 && surfProgress > 0.25 && !(hasSent || previewDawn)) {
+    if (!isMobile) {
       for (let i = 0; i < s8Cells.length; i++) {
         if (s8Cells[i]) {
           const isPicked = Boolean(s8InterestRadios[i]?.checked);
           s8Cells[i].render({
-            dt: cellDt,
+            dt,
             time: elapsed,
             reduced: false,
             freezePulse: isPicked ? 0.24 + 0.04 * Math.sin(elapsed * 2.1) : null
           });
         }
       }
+    } else {
+      for (let i = 0; i < s8MobileDtAcc.length; i++) s8MobileDtAcc[i] += dt;
+      const i = s8MobileFrame % s8Cells.length;
+      s8MobileFrame += 1;
+      if (s8Cells[i]) {
+        const isPicked = Boolean(s8InterestRadios[i]?.checked);
+        const cellDt = s8MobileDtAcc[i];
+        s8MobileDtAcc[i] = 0;
+        s8Cells[i].render({
+          dt: cellDt,
+          time: elapsed,
+          reduced: false,
+          freezePulse: isPicked ? 0.24 + 0.04 * Math.sin(elapsed * 2.1) : null
+        });
+      }
     }
   }
 
   // Gentle independent floating for the three settled Scene 4 cell-windows on desktop
-  if (!isMobile && smoothedS4 > 0.55 && smoothedS5 < 0.22) {
-    const floatAmt = smoothstep(0.55, 0.80, smoothedS4);
+  if (!isMobile && smoothedS4 > 0.20 && smoothedS5 < 0.14) {
+    const floatAmt = smoothstep(0.20, 0.30, smoothedS4);
     s4Entries.forEach(({ media, cfg }) => {
       const fy = Math.sin(elapsed * 0.52 + cfg.floatPhase) * 4.0 * floatAmt;
       const fx = Math.cos(elapsed * 0.36 + cfg.floatPhase * 1.3) * 2.2 * floatAmt;
@@ -2307,6 +2302,21 @@ function init() {
     onScrollSync();
     startTime = prevTime = performance.now();
     startLoop();
+    if (ocean && typeof ocean.warmIdleSlice === 'function') {
+      const scheduleWarm = () => {
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback((deadline) => {
+            const budget = Math.min(3.2, Math.max(1.2, deadline.timeRemaining() - 0.5));
+            if (!ocean.warmIdleSlice(budget)) scheduleWarm();
+          }, { timeout: 600 });
+        } else {
+          window.setTimeout(() => {
+            if (!ocean.warmIdleSlice(3.0)) scheduleWarm();
+          }, 48);
+        }
+      };
+      scheduleWarm();
+    }
   } else {
     applyScene2State(0);
     resetScene3Inline();

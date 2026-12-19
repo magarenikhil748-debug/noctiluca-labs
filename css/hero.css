@@ -144,13 +144,11 @@ a { color: inherit; text-decoration: none; }
   background: var(--abyss);
 }
 
-.hr-stage.is-surface-active + .hr-text-stage {
-  margin-top: 0;
-}
-
 .hr-stage {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   height: 100svh;
   min-height: 520px;
   width: 100%;
@@ -189,7 +187,7 @@ a { color: inherit; text-decoration: none; }
   top: 0;
   height: 100svh;
   min-height: 520px;
-  margin-top: -100svh;
+  margin-top: 0;
   width: 100%;
   z-index: 10;
   pointer-events: none;
@@ -263,7 +261,7 @@ a { color: inherit; text-decoration: none; }
    ------------------------------------------------------------ */
 .s2-track {
   position: relative;
-  height: 255vh;
+  height: 470vh;
   margin-top: -100svh;
   z-index: 12;
   background: transparent;
@@ -389,7 +387,7 @@ a { color: inherit; text-decoration: none; }
    ------------------------------------------------------------ */
 .s3-track {
   position: relative;
-  height: 215vh;
+  height: 470vh;
   margin-top: -100svh;
   z-index: 14;
   background: transparent;
@@ -572,7 +570,7 @@ a { color: inherit; text-decoration: none; }
    ------------------------------------------------------------ */
 .s4-track {
   position: relative;
-  height: 295vh;
+  height: 470vh;
   margin-top: -100svh;
   z-index: 16;
   background: transparent;
@@ -738,7 +736,7 @@ a { color: inherit; text-decoration: none; }
    ------------------------------------------------------------ */
 .s5-track {
   position: relative;
-  height: 320vh;
+  height: 520vh;
   margin-top: -100svh;
   z-index: 18;
   background: transparent;
@@ -1008,30 +1006,20 @@ body.has-particles .s5-orbit-fallback {
   border: 0;
 }
 
-/* Scene 7 -> 8 surface rise reuses the exact WebGL1 hero stage behind #hr-particles (zero effect at surf === 0) */
-.hr-stage.is-surface-active {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 100svh;
-  z-index: 1;
+/* Continuous WebGL hero stage stays fixed across Scenes 1-8 without position-toggling reflows */
+body:not(.is-reduced) .hr-stage .hr-scrim {
+  transition: opacity 320ms ease;
 }
 
-.hr-stage.is-surface-active .hr-scrim {
-  opacity: 0.45;
-}
-
-/* Guarantee ZERO clipped Scene 1-7 copy bleeds through at the top edge once Scene 8 surface settles */
-body.is-scene8-settled .hr-text-stage,
-body.is-scene8-settled .s2-track,
-body.is-scene8-settled .s3-track,
-body.is-scene8-settled .s4-track,
-body.is-scene8-settled .s5-track,
-body.is-scene8-settled .s6-track,
-body.is-scene8-settled .s7-track {
-  opacity: 0 !important;
-  visibility: hidden !important;
+/* Prevent stray top-edge copy visibility from earlier scenes when scrolled past them */
+body.is-scene8-inview .hr-text-stage,
+body.is-scene8-inview .s2-track,
+body.is-scene8-inview .s3-track,
+body.is-scene8-inview .s4-track,
+body.is-scene8-inview .s5-track,
+body.is-scene8-inview .s6-track,
+body.is-scene8-inview .s7-track {
+  opacity: 0;
   pointer-events: none !important;
 }
 
@@ -1061,7 +1049,7 @@ body.is-scene8-settled .s7-track {
    ------------------------------------------------------------ */
 .s6-track {
   position: relative;
-  height: 500vh;
+  height: 560vh;
   margin-top: -100svh;
   z-index: 19;
   background: transparent;
@@ -1233,10 +1221,10 @@ body:not(.has-particles) .s6-cell-slot {
    ------------------------------------------------------------ */
 .s7-track {
   position: relative;
-  height: 360vh;
+  height: 480vh;
   margin-top: -100svh;
   z-index: 20;
-  background: linear-gradient(180deg, rgba(2, 8, 18, 0) 0%, rgba(2, 8, 18, 0.16) 24%, rgba(2, 8, 18, 0.24) 72%, rgba(2, 8, 18, 0) 96%);
+  background: transparent;
   pointer-events: none;
 }
 
@@ -1492,31 +1480,49 @@ body:not(.has-particles) .s7-art-img {
 .s8-track.is-dawn .s8-stage::before {
   background: linear-gradient(
     180deg,
-    rgba(8, 12, 26, 0) 0%,
-    rgba(8, 12, 26, 0) 48%,
-    rgba(8, 12, 26, 0.28) 100%
+    rgba(2, 8, 18, 0) 0%,
+    rgba(2, 8, 18, 0) 38%,
+    rgba(2, 8, 18, 0.48) 58%,
+    rgba(2, 8, 18, 0.78) 100%
   );
+}
+
+.s8-dawn-layer {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  width: min(100%, 1440px);
+  margin: 0 auto;
+  padding: clamp(20rem, 52svh, 30rem) var(--gutter) clamp(2rem, 4svh, 3rem);
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.s8-track.is-dawn .s8-dawn-layer {
+  pointer-events: auto;
 }
 
 .s8-inner {
   position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(16rem, 0.78fr) minmax(0, 1.22fr);
   align-items: start;
   gap: clamp(1.8rem, 4.2vw, 3.8rem);
   width: min(100%, 1440px);
-  margin: 0 auto;
+  margin: -100svh auto 0;
   min-height: 100svh;
   padding: var(--s8-top) var(--gutter) clamp(0.8rem, 1.8svh, 1.5rem);
+  transition: opacity 420ms ease;
 }
 
+/* Preserve exact scrollHeight after send on desktop and mobile (zero layout jump or height change) */
 .s8-track.is-dawn .s8-inner {
-  grid-template-columns: 1fr;
-  padding: clamp(21rem, 53svh, 31rem) var(--gutter) clamp(2rem, 4svh, 3rem);
-}
-
-.s8-track.is-dawn .s8-intro {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .s8-sr-status {
@@ -2130,10 +2136,10 @@ body:not(.has-particles) .s7-art-img {
   .hr-nav { gap: 0.7rem; }
 
   .hr-track { height: 380vh; }
-  .hr-stage.is-surface-active + .hr-text-stage { margin-top: 0; }
+  .hr-text-stage { margin-top: 0; }
   .hr-scene { top: 18%; max-width: calc(100vw - var(--gutter) * 2); }
 
-  .s2-track { height: 235vh; }
+  .s2-track { height: 350svh; }
   .s2-heading {
     left: 1.25rem;
     right: 1.25rem;
@@ -2185,7 +2191,7 @@ body:not(.has-particles) .s7-art-img {
   }
 
   .s3-item {
-    min-height: 82svh;
+    min-height: 106svh;
     justify-content: center;
     padding: 2.5rem 0;
     gap: 0.85rem;
@@ -2212,43 +2218,51 @@ body:not(.has-particles) .s7-art-img {
     font-size: var(--nl-body);
   }
 
-  /* Scene 4 mobile: compact vertical stack matching approved /work-still (0px overflow) */
+  /* Scene 4 mobile: sticky single-project view across 390svh (zero blank stretches, >= 50% plateau) */
   .s4-track {
-    height: auto;
+    height: 390svh;
     margin-top: 0;
-    pointer-events: auto;
+    pointer-events: none;
     overflow-x: clip;
   }
 
   .s4-stage {
-    position: relative;
-    height: auto;
-    min-height: 0;
-    padding: 4.5rem 1.5rem 5rem;
-    overflow: visible;
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 520px;
+    padding: clamp(4.2rem, 8svh, 5rem) 1.35rem clamp(1.8rem, 4svh, 2.8rem);
+    overflow: hidden;
   }
 
   .s4-inner {
-    height: auto;
-    gap: 2.25rem;
+    height: 100%;
+    justify-content: center;
+    gap: clamp(1.1rem, 2.8svh, 1.8rem);
   }
 
   .s4-heading {
-    font-size: clamp(1.75rem, 7.2vw, 2.2rem);
-    padding-top: 0.8rem;
+    font-size: clamp(1.7rem, 7vw, 2.15rem);
+    padding-top: 0;
   }
 
   .s4-grid {
-    grid-template-columns: 1fr;
-    gap: 3rem;
+    position: relative;
+    display: block;
+    min-height: clamp(320px, 56svh, 460px);
+    width: 100%;
   }
 
   .cw-card[data-slot="0"],
   .cw-card[data-slot="1"],
   .cw-card[data-slot="2"] {
+    position: absolute;
+    inset: 0;
     margin-top: 0;
-    gap: 1.05rem;
-    pointer-events: auto;
+    justify-content: center;
+    gap: 0.95rem;
+    opacity: 0;
+    pointer-events: none;
   }
 
   .cw-shot-wrap {
@@ -2270,41 +2284,55 @@ body:not(.has-particles) .s7-art-img {
   .cw-body { font-size: var(--nl-body); line-height: 1.54; }
   .cw-label { font-size: var(--nl-label); }
 
-  /* Scene 5 mobile: vertical story flow, full readable copy, zero squishing at 390px */
+  /* Scene 5 mobile: sticky 450svh story stage with horizontal right slide-out into Scene 6 */
   .s5-track {
-    height: auto;
-    margin-top: 0;
-    pointer-events: auto;
+    height: 450svh;
+    margin-top: -100svh;
+    pointer-events: none;
     overflow-x: clip;
   }
 
   .s5-stage {
-    position: relative;
-    height: auto;
+    position: sticky;
+    top: 0;
+    height: 100svh;
     min-height: 0;
-    padding: 4.5rem 1.5rem 5.5rem;
-    overflow: visible;
+    padding: clamp(4.0rem, 7.2svh, 4.7rem) 1.25rem 1.35rem;
+    overflow-x: clip;
+    overflow-y: clip;
+  }
+
+  .s5-stage.is-handoff-fixed {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 100svh;
+    z-index: 18;
+    pointer-events: none;
   }
 
   .s5-inner {
-    height: auto;
-    gap: 2.2rem;
+    height: 100%;
+    justify-content: space-between;
+    gap: clamp(0.5rem, 1.4svh, 0.9rem);
+    will-change: opacity, transform;
   }
 
   .s5-head {
-    opacity: 1;
-    transform: none;
+    gap: 0.38rem;
     max-width: none;
   }
 
   .s5-heading {
-    font-size: clamp(1.75rem, 7.2vw, 2.2rem);
+    font-size: clamp(1.38rem, 5.6vw, 1.72rem);
+    line-height: 1.15;
     max-width: none;
   }
 
   .s5-lead {
     font-size: var(--nl-body);
-    line-height: 1.56;
+    line-height: 1.38;
   }
 
   .s5-note {
@@ -2314,9 +2342,10 @@ body:not(.has-particles) .s7-art-img {
   .s5-flow {
     display: flex;
     flex-direction: column;
-    gap: 2.3rem;
+    justify-content: center;
+    gap: clamp(0.55rem, 1.4svh, 0.95rem);
     min-height: 0;
-    opacity: 1;
+    flex: 1 1 auto;
   }
 
   .s5-fallback-svg { display: none; }
@@ -2331,93 +2360,90 @@ body:not(.has-particles) .s7-art-img {
     top: auto;
     max-width: none;
     width: 100%;
-    gap: 1.05rem;
+    gap: 0.85rem;
   }
 
   .s5-anchor-orbit {
-    flex: 0 0 36px;
-    width: 36px;
-    height: 36px;
-    margin-left: -7px;
-    margin-right: -7px;
-    margin-top: -0.25rem;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    margin-left: -6px;
+    margin-right: -6px;
+    margin-top: -0.2rem;
   }
 
   .s5-orbit-fallback {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
   }
 
   .s5-fragment {
     width: 100%;
-    padding: 0.12rem 0.1rem 0.18rem 0.9rem;
+    padding: 0.08rem 0.1rem 0.12rem 0.78rem;
   }
 
-  .s5-name { font-size: 1.25rem; }
-  .s5-body { font-size: var(--nl-body); line-height: 1.58; }
+  .s5-name { font-size: 1.1875rem; line-height: 1.22; }
+  .s5-body { font-size: var(--nl-body); line-height: 1.38; }
   .s5-state { font-size: var(--nl-label); }
 
-  .s5-replay {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  /* Scene 6 mobile: vertical path, one focal cell space per stop, zero horizontal overflow */
+  /* Scene 6 mobile: sticky 480svh rightward route pan sliding in from left edge of Scene 5 exit */
   .s6-track {
-    height: auto;
-    margin-top: 0;
-    pointer-events: auto;
-    padding: 4.5rem 1.5rem 3.5rem;
+    height: 480svh;
+    margin-top: -100svh;
+    pointer-events: none;
+    padding: 0;
     overflow-x: clip;
   }
 
   .s6-stage {
-    position: relative;
-    height: auto;
+    position: sticky;
+    top: 0;
+    height: 100svh;
     min-height: 0;
-    padding: 0;
-    overflow: visible;
+    padding: clamp(4.3rem, 7.8svh, 5rem) 1.25rem clamp(1.8rem, 4.2svh, 2.8rem);
+    overflow-x: clip;
+    overflow-y: clip;
   }
 
   .s6-inner {
-    height: auto;
-    gap: 2.5rem;
+    height: 100%;
+    gap: 1.4rem;
+    will-change: opacity, transform;
   }
 
   .s6-heading {
-    font-size: clamp(1.75rem, 7.2vw, 2.2rem);
+    font-size: clamp(1.58rem, 6.4vw, 2.0rem);
     max-width: none;
   }
 
   .s6-stops {
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 3.4rem;
+    flex: 1 1 auto;
+    min-height: 240px;
+    display: block;
+    position: relative;
   }
 
   .s6-step {
-    position: relative;
-    left: auto;
+    position: absolute;
+    left: 0;
+    right: 0;
     top: auto;
-    bottom: auto;
+    bottom: clamp(0.8rem, 3svh, 1.8rem);
     transform: none;
     max-width: none;
     width: 100%;
-    opacity: 1;
-    pointer-events: auto;
+    opacity: 0;
+    pointer-events: none;
     padding-left: 0;
   }
 
-  .s6-cell-slot {
-    display: grid;
-    width: 96px;
-    height: 96px;
-    margin-bottom: 0.7rem;
+  .s6-step.is-focal {
+    opacity: 1;
+    pointer-events: auto;
   }
 
-  body.has-particles .s6-cell-svg {
-    opacity: 0;
+  .s6-cell-slot {
+    display: none;
   }
 
   .s6-copy {
@@ -2428,45 +2454,46 @@ body:not(.has-particles) .s7-art-img {
   }
 
   .s6-name { font-size: 1.25rem; }
-  .s6-body { font-size: var(--nl-body); line-height: 1.58; }
+  .s6-body { font-size: var(--nl-body); line-height: 1.54; }
   .s6-step-label { font-size: var(--nl-label); }
   .s6-outcome-prompt { font-size: var(--nl-label); }
   .s6-outcome { font-size: var(--nl-body); }
 
-  /* Scene 7 mobile: Lightkeeper on top (~42svh), exact stacked founder note below */
+  /* Scene 7 mobile: sticky 400svh Lightkeeper & founder note beside horizon rise */
   .s7-track {
-    height: auto;
-    margin-top: 0;
-    pointer-events: auto;
-    padding: 3.1rem 1.5rem 3.4rem;
-    background: linear-gradient(180deg, rgba(2, 8, 18, 0.04) 0%, rgba(2, 8, 18, 0.18) 100%);
+    height: 400svh;
+    margin-top: -100svh;
+    pointer-events: none;
+    padding: 0;
+    background: transparent;
     overflow-x: clip;
   }
 
   .s7-stage {
-    position: relative;
-    height: auto;
+    position: sticky;
+    top: 0;
+    height: 100svh;
     min-height: 0;
-    padding: 0;
-    overflow: visible;
+    padding: clamp(3.9rem, 7svh, 4.6rem) 1.35rem 1.5rem;
+    overflow: hidden;
   }
 
   .s7-stage::before { display: none; }
 
   .s7-inner {
     grid-template-columns: 1fr;
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
 
   .s7-cell-space {
     min-height: 0;
-    height: 41svh;
+    height: 36svh;
     width: 100%;
   }
 
   .s7-art-img {
     height: 100%;
-    max-height: 41svh;
+    max-height: 36svh;
     width: auto;
   }
 
@@ -2476,35 +2503,26 @@ body:not(.has-particles) .s7-art-img {
     max-width: none;
   }
 
-  .s7-label,
-  .s7-word,
-  .s7-note,
-  .s7-signature,
-  .s7-commit {
-    opacity: 1;
-    transform: none;
-  }
-
   .s7-label {
     font-size: 0.875rem;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.45rem;
   }
 
   .s7-heading {
-    font-size: clamp(1.75rem, 7.2vw, 2.2rem);
+    font-size: clamp(1.65rem, 6.8vw, 2.1rem);
     max-width: 18ch;
-    margin-bottom: 0.8rem;
+    margin-bottom: 0.65rem;
   }
 
   .s7-note {
-    font-size: 1.1875rem;
-    line-height: 1.44;
-    margin-bottom: 0.85rem;
+    font-size: 1.125rem;
+    line-height: 1.42;
+    margin-bottom: 0.72rem;
     max-width: none;
   }
 
   .s7-signature {
-    margin-bottom: 0.95rem;
+    margin-bottom: 0.8rem;
     gap: 0.1rem;
   }
 
@@ -2513,8 +2531,8 @@ body:not(.has-particles) .s7-art-img {
 
   .s7-commitments {
     font-size: 1.0625rem;
-    gap: 0.42rem;
-    line-height: 1.4;
+    gap: 0.36rem;
+    line-height: 1.38;
   }
 
   .s8-track {
@@ -2525,15 +2543,16 @@ body:not(.has-particles) .s7-art-img {
 
   .s8-stage { min-height: 100svh; height: auto; }
 
+  .s8-dawn-layer {
+    padding: clamp(15rem, 45svh, 24rem) 1.5rem 2.4rem;
+  }
+
   .s8-inner {
     grid-template-columns: 1fr;
     gap: 1.35rem;
     min-height: 100svh;
+    margin-top: -100svh;
     padding: clamp(11rem, 21.5svh, 12.6rem) 1.5rem 2.8rem;
-  }
-
-  .s8-track.is-dawn .s8-inner {
-    padding: clamp(18rem, 48svh, 25rem) 1.5rem 2.8rem;
   }
 
   .s8-intro {
@@ -2720,11 +2739,13 @@ body:not(.has-particles) .s7-art-img {
 
   .s4-inner { gap: 2.6rem; }
   .s4-heading { opacity: 1 !important; transform: none !important; }
+  .s4-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 2.6rem; min-height: 0; }
 
   .cw-card,
   .cw-media,
   .cw-frame-canvas,
   .cw-copy {
+    position: static;
     opacity: 1 !important;
     transform: none !important;
     pointer-events: auto;
@@ -2751,6 +2772,8 @@ body:not(.has-particles) .s7-art-img {
     overflow: visible;
   }
 
+  .s5-inner { height: auto; gap: 2rem; transform: none !important; opacity: 1 !important; }
+
   .s5-head,
   .s5-flow,
   .s5-replay {
@@ -2761,6 +2784,7 @@ body:not(.has-particles) .s7-art-img {
 
   .s5-flow {
     min-height: 360px;
+    gap: 2rem;
   }
 
   .s5-fallback-svg { opacity: 0.55; }
@@ -2854,25 +2878,40 @@ body:not(.has-particles) .s7-art-img {
   .s8-track.is-dawn {
     background: linear-gradient(
       180deg,
-      #101c36 0%,
-      #3b2b42 25%,
-      #a86464 43%,
-      #d68d68 46%,
-      #1a2138 56%,
-      #091020 100%
+      #060d1c 0%,
+      #0d1e3b 24%,
+      #1b2e4c 39%,
+      #9a6c4e 46%,
+      #0c1a33 56%,
+      #020812 100%
     );
   }
 
   .s8-track.is-dawn .s8-stage::before {
     background:
-      radial-gradient(circle at 52% 28%, rgba(255, 240, 214, 0.92) 0%, rgba(255, 184, 119, 0.72) 3.8%, rgba(255, 184, 119, 0.24) 11%, transparent 26%),
-      linear-gradient(90deg, transparent 38%, rgba(255, 196, 138, 0.22) 52%, transparent 66%),
-      linear-gradient(180deg, transparent 0%, transparent 48%, rgba(10, 14, 28, 0.28) 100%);
+      radial-gradient(circle at 56% 42%, rgba(255, 240, 214, 0.92) 0%, rgba(255, 184, 119, 0.72) 4.2%, rgba(255, 184, 119, 0.22) 12%, transparent 28%),
+      linear-gradient(90deg, transparent 42%, rgba(255, 184, 119, 0.22) 56%, transparent 70%),
+      linear-gradient(180deg, transparent 0%, transparent 40%, rgba(2, 8, 18, 0.48) 60%, rgba(2, 8, 18, 0.78) 100%);
+  }
+
+  .s8-dawn-layer {
+    position: static;
+    height: auto;
+    padding: 0;
+  }
+
+  .s8-track.is-dawn .s8-dawn-layer {
+    padding: clamp(18rem, 48svh, 26rem) var(--gutter) 2.5rem;
   }
 
   .s8-inner {
     min-height: 100svh;
+    margin-top: 0;
     padding: var(--s8-top, clamp(5.2rem, 15.8svh, 9.8rem)) var(--gutter) 2rem;
+  }
+
+  .s8-track.is-dawn .s8-inner {
+    display: none;
   }
 
   .s8-line-input,
