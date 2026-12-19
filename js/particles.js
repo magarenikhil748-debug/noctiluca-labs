@@ -610,150 +610,7 @@ export function createParticleLayer(canvas, { isMobile }) {
       }
     }
 
-    // 3C. Scene 8 Dawn: Lightkeeper silhouette standing vigil on the tallest sea stack & rising chosen cell
-    if (dawnLightkeeper && dawnLightkeeper.vis > 0.015) {
-      const { baseX, baseY, topY, sunX = width * 0.55, vis } = dawnLightkeeper;
-      if (baseX > -40 && baseX < width + 40 && baseY > 12 && baseY < height + 20) {
-        const figH = clamp(baseY - topY, 20, 44);
-        const rimSide = sunX < baseX ? -1 : 1;
-        const swayBreeze = Math.sin(time * 1.15) * figH * 0.022;
-        const footY = baseY + figH * 0.06;
-
-        ctx.save();
-        ctx.globalCompositeOperation = 'source-over';
-
-        // Cloaked humanoid figure rooted firmly into crest basalt
-        const fillA = clamp(0.95 * vis, 0, 1);
-        ctx.fillStyle = `rgba(18, 21, 31, ${fillA})`;
-        ctx.beginPath();
-        ctx.moveTo(baseX - figH * 0.17, footY);
-        ctx.quadraticCurveTo(baseX - figH * 0.14, baseY - figH * 0.42, baseX - figH * 0.13, baseY - figH * 0.72);
-        ctx.quadraticCurveTo(baseX, baseY - figH * 0.79, baseX + figH * 0.13, baseY - figH * 0.72);
-        ctx.quadraticCurveTo(baseX + figH * 0.16 + swayBreeze, baseY - figH * 0.36, baseX + figH * 0.21 + swayBreeze * 1.3, footY);
-        ctx.closePath();
-        ctx.fill();
-
-        // Upright head silhouette
-        const headR = figH * 0.092;
-        ctx.beginPath();
-        ctx.arc(baseX, baseY - figH * 0.87, headR, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Arm holding the tall slender three-tined staff beside the cloak
-        const sxStaff = baseX + (-rimSide) * figH * 0.22;
-        const staffBotY = footY - figH * 0.02;
-        const staffTopY = baseY - figH * 1.24;
-        ctx.strokeStyle = `rgba(22, 24, 34, ${fillA})`;
-        ctx.lineWidth = clamp(figH * 0.055, 1.3, 2.2);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(baseX + (-rimSide) * figH * 0.09, baseY - figH * 0.65);
-        ctx.lineTo(sxStaff, baseY - figH * 0.60);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(sxStaff, staffBotY);
-        ctx.lineTo(sxStaff, staffTopY);
-        ctx.stroke();
-
-        // Three-tined head at top of staff
-        const forkBaseY = staffTopY + figH * 0.16;
-        const tineSpread = figH * 0.095;
-        ctx.lineWidth = clamp(figH * 0.042, 1.0, 1.7);
-        ctx.beginPath();
-        ctx.moveTo(sxStaff - tineSpread, forkBaseY - figH * 0.11);
-        ctx.quadraticCurveTo(sxStaff - tineSpread * 0.85, forkBaseY, sxStaff, forkBaseY);
-        ctx.quadraticCurveTo(sxStaff + tineSpread * 0.85, forkBaseY, sxStaff + tineSpread, forkBaseY - figH * 0.11);
-        ctx.stroke();
-
-        // Sun-facing warm #FFB877 dawn rim along cloak, head, and staff
-        const rimAlpha = clamp(0.68 * vis, 0, 1);
-        ctx.strokeStyle = `rgba(255, 198, 138, ${rimAlpha})`;
-        ctx.lineWidth = clamp(figH * 0.036, 0.9, 1.45);
-        ctx.beginPath();
-        ctx.moveTo(baseX + rimSide * figH * 0.15, footY - figH * 0.08);
-        ctx.quadraticCurveTo(baseX + rimSide * figH * 0.12, baseY - figH * 0.45, baseX + rimSide * figH * 0.11, baseY - figH * 0.72);
-        ctx.moveTo(baseX + rimSide * headR * 0.4, baseY - figH * 0.94);
-        ctx.arc(baseX, baseY - figH * 0.87, headR, rimSide < 0 ? Math.PI * 0.65 : -Math.PI * 0.35, rimSide < 0 ? Math.PI * 1.35 : Math.PI * 0.35);
-        ctx.stroke();
-
-        // Gentle dawn ember glimmer at center trident tip & chest core
-        ctx.globalCompositeOperation = 'lighter';
-        const breathL = 0.72 + 0.28 * Math.sin(time * 1.05);
-        const emberR = Math.max(4.5, figH * 0.19);
-        ctx.globalAlpha = clamp(0.45 * vis * breathL, 0, 0.85);
-        ctx.drawImage(lkSpritePin, sxStaff - emberR, staffTopY - emberR, emberR * 2, emberR * 2);
-        ctx.drawImage(lkSpritePin, baseX - emberR * 0.7, baseY - figH * 0.58 - emberR * 0.7, emberR * 1.4, emberR * 1.4);
-        ctx.restore();
-      }
-    }
-
-    if (dawnCellRise && dawnCellRise.vis > 0.01) {
-      const { t, startX, startY, endX, endY, radius = 32, style = 0, vis } = dawnCellRise;
-      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      const arcLift = Math.sin(e * Math.PI) * Math.min(height * 0.09, 68);
-      const arcCurve = Math.sin(e * Math.PI) * Math.min(width * 0.06, 56) * (startX > endX ? 0.55 : -0.55);
-      const cx = startX + (endX - startX) * e + arcCurve;
-      const cy = startY + (endY - startY) * e - arcLift;
-      const rNow = radius * (1 - e) + 22 * e;
-      const warm = smoothstep(0.20, 0.86, e);
-      const colR = Math.round(132 + (255 - 132) * warm);
-      const colG = Math.round(230 + (192 - 230) * warm);
-      const colB = Math.round(255 + (128 - 255) * warm);
-
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-
-      // Curved luminous trailing sparks along ascent arc
-      for (let i = 1; i <= 14; i++) {
-        const te = Math.max(0, e - i * 0.018);
-        const tl = Math.sin(te * Math.PI) * Math.min(height * 0.09, 68);
-        const tc = Math.sin(te * Math.PI) * Math.min(width * 0.06, 56) * (startX > endX ? 0.55 : -0.55);
-        const tx = startX + (endX - startX) * te + tc + Math.sin(i * 2.1 + time * 3.0) * (3 + i * 0.45);
-        const ty = startY + (endY - startY) * te - tl + Math.cos(i * 1.7 + time * 2.6) * (2 + i * 0.35);
-        const ta = (1 - i / 15) * 0.62 * vis * smoothstep(0.02, 0.14, e);
-        const tr = Math.max(1.2, (1 - i / 16) * 4.2);
-        const gs = ctx.createRadialGradient(tx, ty, 0, tx, ty, tr * 2.4);
-        gs.addColorStop(0, `rgba(255, 248, 232, ${ta})`);
-        gs.addColorStop(0.45, `rgba(${colR}, ${colG}, ${colB}, ${ta * 0.72})`);
-        gs.addColorStop(1, `rgba(${colR}, ${colG}, ${colB}, 0)`);
-        ctx.fillStyle = gs;
-        ctx.beginPath();
-        ctx.arc(tx, ty, tr * 2.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Outer radiant halo transforming cyan cell -> morning sun glow
-      const gOrb = ctx.createRadialGradient(cx, cy, 0, cx, cy, rNow * 2.5);
-      gOrb.addColorStop(0, `rgba(255, 248, 235, ${0.88 * vis})`);
-      gOrb.addColorStop(0.28, `rgba(${colR}, ${colG}, ${colB}, ${0.56 * vis})`);
-      gOrb.addColorStop(1, `rgba(${colR}, ${colG}, ${colB}, 0)`);
-      ctx.fillStyle = gOrb;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rNow * 2.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Translucent membrane ring (or radiant morning spark if style === 3)
-      if (style < 2.5) {
-        ctx.strokeStyle = `rgba(255, 248, 236, ${0.78 * vis})`;
-        ctx.lineWidth = 1.65;
-        ctx.beginPath();
-        ctx.arc(cx, cy, rNow * 0.78, 0, Math.PI * 2);
-        ctx.stroke();
-
-        const cAng = style === 0 ? -0.58 : (style === 1 ? -2.2 : 0.75);
-        const kx = cx + Math.cos(cAng) * rNow * 0.34;
-        const ky = cy + Math.sin(cAng) * rNow * 0.34;
-        const gk = ctx.createRadialGradient(kx, ky, 0, kx, ky, rNow * 0.42);
-        gk.addColorStop(0, `rgba(255, 255, 250, ${0.95 * vis})`);
-        gk.addColorStop(1, `rgba(${colR}, ${colG}, ${colB}, 0)`);
-        ctx.fillStyle = gk;
-        ctx.beginPath();
-        ctx.arc(kx, ky, rNow * 0.42, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
+    // Dawn scene shows ONLY Hero at scroll 0 relit in #FFB877 + confirmation copy (no crest figure or rising cell)
 
     // 4. Scene 2: Four lone, scattered Noctiluca drift sparks (brighten -> pull inward on exit)
     if (s2Active > 0.005) {
@@ -880,13 +737,12 @@ export function createParticleLayer(canvas, { isMobile }) {
       }
     }
 
-    // 4d. Scene 4 -> 5 story-led bioluminescent current (100% deterministic from progress for exact reverse scroll)
-    //     0.00-0.22: single point leaves Cozy Moments, catches current, arrives at Customer message (Beat 0)
-    //     0.22-0.34: Beat 0 arrival ripple
-    //     0.32-0.50: gentle returning pulse travels back to Acknowledgement (Beat 1)
-    //     0.48-0.66: quiet branch peels to Saved record (Beat 2) and settles into a 7-speck cluster
-    //     0.64-0.84: strand curls into a circular time-marked orbit at 10 o'clock for Reminder (Beat 3)
-    //     0.82-1.00: all strands gather into one calm outgoing current ready for Scene 6
+    // 4d. Scene 4 -> 5 story-led linear scroll-locked bioluminescent thread (0.08 -> 0.80, 4 equal 18% steps)
+    //     Step 0 (0.08-0.26): linear thread Cozy -> Beat 0 (0.08-0.20), brief readable node hold (0.20-0.26)
+    //     Step 1 (0.26-0.44): linear thread Beat 0 -> J (0.26-0.31) -> Beat 1 (0.31-0.38), hold (0.38-0.44)
+    //     Step 2 (0.44-0.62): linear branch -> Beat 2 Saved (0.44-0.56), cluster settle & hold (0.56-0.62)
+    //     Step 3 (0.62-0.80): linear curl -> Beat 3 (0.62-0.72), linear clock sweep -> 10 o'clock (0.72-0.80)
+    //     Exit   (0.84-1.00): calm outgoing current ready for Scene 6
     if (s5Current && s5Current.active > 0.005 && Array.isArray(s5Current.anchors) && s5Current.anchors.length === 4) {
       const amt = clamp(s5Current.active, 0, 1);
       const p5 = clamp(s5Current.progress || 0, 0, 1);
@@ -1025,62 +881,69 @@ export function createParticleLayer(canvas, { isMobile }) {
             u
           );
 
-      // --- Part 0: Continuous handoff spark from Cozy Moments -> Beat 0 (0.00-0.06) ---
-      const hT = smoothstep(0.00, 0.06, p5);
-      const hTailFade = (1 - smoothstep(0.07, 0.14, p5)) * amt;
+      const linearSeg = (val, a0, b0) => clamp((val - a0) / Math.max(1e-4, b0 - a0), 0, 1);
+
+      // --- Part 0 / Step 1 (0.08-0.26): linear handoff spark from Cozy Moments -> Beat 0 (0.08-0.20) + hold (0.20-0.26) ---
+      const hT = linearSeg(p5, 0.08, 0.20);
+      const hTailFade = (1 - smoothstep(0.20, 0.26, p5)) * amt;
       if (hT > 0.01 && hTailFade > 0.01) {
-        drawArcTrail(handoffFn, hT, 0.62, 18, isMobile ? 5.8 : 8.2, hTailFade * 0.92);
+        drawArcTrail(handoffFn, hT, 0.56, 18, isMobile ? 5.8 : 8.2, hTailFade * 0.92);
         const pt = handoffFn(hT);
         drawDriftSpark(pt.x, pt.y, hTailFade * 1.15, 0.28, time, 0.6, 1.48);
       }
 
       // Soft lingering water trace connecting Beat 0 entry once arrived
-      if (p5 > 0.04) {
-        const entryKeep = smoothstep(0.04, 0.08, p5) * (1 - smoothstep(0.76, 0.94, p5) * 0.35) * amt;
-        drawSoftFilament(handoffFn, smoothstep(0.00, 0.06, p5), entryKeep * 0.26, vertical ? 2.4 : 3.2, 20);
+      if (p5 > 0.12) {
+        const entryKeep = smoothstep(0.12, 0.20, p5) * (1 - smoothstep(0.84, 0.96, p5) * 0.35) * amt;
+        drawSoftFilament(handoffFn, hT, entryKeep * 0.26, vertical ? 2.4 : 3.2, 20);
       }
 
-      // Beat 0 arrival ripple + soft core ember (by 0.07)
-      const b0Arrive = smoothstep(0.04, 0.07, p5);
+      // Beat 0 arrival ripple + soft core ember during Step 1 hold (0.19-0.26)
+      const b0Arrive = smoothstep(0.18, 0.21, p5);
       if (b0Arrive > 0.01) {
-        const b0Pulse = Math.sin(clamp((p5 - 0.04) / 0.08, 0, 1) * Math.PI);
+        const b0Pulse = Math.sin(clamp((p5 - 0.19) / 0.07, 0, 1) * Math.PI);
         drawRipple(a[0].x, a[0].y, 24 + b0Pulse * 20, b0Pulse * 0.62 * amt);
         drawDriftSpark(a[0].x, a[0].y, (0.38 + b0Pulse * 0.52) * b0Arrive * amt, 0, time, 1.0, 0.92);
       }
 
-      // Signal drifts subtly from Beat 0 out to the water junction J (0.06-0.10)
-      const jT = smoothstep(0.06, 0.10, p5);
+      // --- Part 1 / Step 2 (0.26-0.44): linear Beat 0 -> J (0.26-0.31) -> Beat 1 (0.31-0.38) + hold (0.38-0.44) ---
+      const jT = linearSeg(p5, 0.26, 0.31);
       if (jT > 0.01) {
         drawSoftFilament(toJuncFn, jT, amt * 0.48, vertical ? 2.8 : 3.6, 16);
+        const jPulse = (1 - smoothstep(0.31, 0.34, p5)) * amt;
+        if (jT < 1 && jPulse > 0.02) {
+          drawArcTrail(toJuncFn, jT, 0.42, 12, vertical ? 4.8 : 6.4, jPulse * 0.85);
+          const jp = toJuncFn(jT);
+          drawDriftSpark(jp.x, jp.y, jPulse * 0.98, 0.18, time, 1.6, 1.16);
+        }
       }
 
-      // --- Part 1: Second gentle pulse travels BACK as Acknowledgement (Beat 1, 0.08-0.13) ---
-      const a1T = smoothstep(0.08, 0.13, p5);
+      const a1T = linearSeg(p5, 0.31, 0.38);
       if (a1T > 0.01) {
         drawSoftFilament(ackFn, a1T, amt * 0.54, vertical ? 2.8 : 3.8, 22);
-        const a1Pulse = (1 - smoothstep(0.14, 0.20, p5)) * amt;
+        const a1Pulse = (1 - smoothstep(0.38, 0.44, p5)) * amt;
         if (a1Pulse > 0.02) {
           drawArcTrail(ackFn, a1T, 0.46, 14, vertical ? 5.2 : 6.8, a1Pulse * 0.85);
           const ap = ackFn(a1T);
           drawDriftSpark(ap.x, ap.y, a1Pulse * 0.98, 0.18, time, 2.1, 1.18);
         }
-        const b1Arrive = smoothstep(0.10, 0.14, p5);
-        const b1Ripple = Math.sin(clamp((p5 - 0.10) / 0.08, 0, 1) * Math.PI);
+        const b1Arrive = smoothstep(0.36, 0.39, p5);
+        const b1Ripple = Math.sin(clamp((p5 - 0.37) / 0.07, 0, 1) * Math.PI);
         if (b1Ripple > 0.01) drawRipple(a[1].x, a[1].y, 22 + b1Ripple * 18, b1Ripple * 0.52 * amt);
         drawDriftSpark(a[1].x, a[1].y, (0.34 + b1Ripple * 0.42) * b1Arrive * amt, 0, time, 2.3, 0.85);
       }
 
-      // --- Part 2: Slender branch settles into a quiet drifting 7-speck cluster (Saved record, Beat 2, 0.11-0.17) ---
-      const sT = smoothstep(0.11, 0.16, p5);
+      // --- Part 2 / Step 3 (0.44-0.62): linear branch -> Beat 2 Saved (0.44-0.56) + cluster settle & hold (0.56-0.62) ---
+      const sT = linearSeg(p5, 0.44, 0.56);
       if (sT > 0.01) {
         drawSoftFilament(saveFn, sT, amt * 0.50, vertical ? 2.6 : 3.5, 22);
-        const sTravel = (1 - smoothstep(0.16, 0.21, p5)) * amt;
+        const sTravel = (1 - smoothstep(0.56, 0.62, p5)) * amt;
         if (sTravel > 0.02) {
           drawArcTrail(saveFn, sT, 0.42, 12, vertical ? 4.8 : 6.2, sTravel * 0.80);
           const sp = saveFn(sT);
           drawDriftSpark(sp.x, sp.y, sTravel * 0.92, 0.12, time, 3.4, 1.10);
         }
-        const clusterIn = smoothstep(0.13, 0.18, p5) * amt;
+        const clusterIn = linearSeg(p5, 0.52, 0.60) * amt;
         if (clusterIn > 0.01) {
           const specks = [
             [0, 0, 2.0, 0.0],
@@ -1104,18 +967,18 @@ export function createParticleLayer(canvas, { isMobile }) {
         }
       }
 
-      // --- Part 3: Strand curls into a time-marked circular orbit resting at 10 o'clock (Reminder, Beat 3, 0.14-0.20) ---
-      const rT = smoothstep(0.14, 0.18, p5);
+      // --- Part 3 / Step 4 (0.62-0.80): linear strand -> Beat 3 (0.62-0.72) -> clock orbit at 10 o'clock (0.72-0.80) ---
+      const rT = linearSeg(p5, 0.62, 0.72);
       if (rT > 0.01) {
         drawSoftFilament(remFn, rT, amt * 0.50, vertical ? 2.6 : 3.5, 22);
-        const rTravel = (1 - smoothstep(0.18, 0.22, p5)) * amt;
+        const rTravel = (1 - smoothstep(0.72, 0.78, p5)) * amt;
         if (rTravel > 0.02) {
           drawArcTrail(remFn, rT, 0.40, 12, vertical ? 4.8 : 6.2, rTravel * 0.78);
           const rp = remFn(rT);
           drawDriftSpark(rp.x, rp.y, rTravel * 0.92, 0.12, time, 4.7, 1.08);
         }
 
-        const orbitDraw = smoothstep(0.15, 0.20, p5);
+        const orbitDraw = linearSeg(p5, 0.72, 0.80);
         if (orbitDraw > 0.01) {
           const cx = a[3].x;
           const cy = a[3].y;
@@ -1131,8 +994,8 @@ export function createParticleLayer(canvas, { isMobile }) {
           ctx.lineWidth = 1.25;
           ctx.stroke();
 
-          if (orbitDraw > 0.35) {
-            const tickIn = smoothstep(0.35, 0.80, orbitDraw) * amt;
+          if (orbitDraw > 0.25) {
+            const tickIn = linearSeg(orbitDraw, 0.25, 0.85) * amt;
             for (let m = 0; m < 12; m++) {
               const ang = startAng + (m / 12) * Math.PI * 2;
               const isTen = m === 10;
@@ -1157,8 +1020,8 @@ export function createParticleLayer(canvas, { isMobile }) {
         }
       }
 
-      // --- Part 4: All strands gather into ONE calm current exiting toward Scene 6 (0.80-1.00) ---
-      const exitT = smoothstep(0.80, 0.99, p5);
+      // --- Part 4: After final hold (0.80-0.84), gather into ONE calm current exiting toward Scene 6 (0.84-1.00) ---
+      const exitT = smoothstep(0.84, 0.99, p5);
       if (exitT > 0.01) {
         const meet = vertical
           ? { x: width * 0.72, y: Math.min(height - 34, a[3].y + 26) }
@@ -1184,8 +1047,8 @@ export function createParticleLayer(canvas, { isMobile }) {
           u
         );
 
-        const gT = smoothstep(0.80, 0.90, p5);
-        const oT = smoothstep(0.86, 1.00, p5);
+        const gT = smoothstep(0.84, 0.92, p5);
+        const oT = smoothstep(0.89, 1.00, p5);
         drawSoftFilament(f1, gT, amt * 0.34, vertical ? 2.1 : 2.8, 18);
         drawSoftFilament(f2, gT, amt * 0.36, vertical ? 2.1 : 2.8, 18);
         drawSoftFilament(f3, gT, amt * 0.40, vertical ? 2.2 : 3.0, 14);
@@ -1196,17 +1059,18 @@ export function createParticleLayer(canvas, { isMobile }) {
         }
       }
 
-      // Subtle living flecks drifting slowly along revealed primary path during the 20%-80% plateau
-      if (p5 > 0.18) {
-        const streamAlpha = smoothstep(0.18, 0.25, p5) * amt * 0.46;
+      // Ambient flecks flow gently along the completed path up to the current linear reveal fraction
+      if (p5 > 0.26) {
+        const revealedFrac = clamp((p5 - 0.26) / 0.34, 0, 1);
+        const streamAlpha = smoothstep(0.26, 0.36, p5) * amt * 0.46;
         const nDots = vertical ? 3 : 5;
         for (let d = 0; d < nDots; d++) {
           const fu = ((d / nDots) + time * 0.11) % 1.0;
+          if (fu > revealedFrac) continue;
           let pt;
           if (fu < 0.33) pt = toJuncFn(fu / 0.33);
           else if (fu < 0.66) pt = ackFn((fu - 0.33) / 0.33);
           else pt = saveFn((fu - 0.66) / 0.34);
-          if (fu > smoothstep(0.06, 0.18, p5)) continue;
           drawDroplet(pt.x, pt.y, isMobile ? 1.0 : 1.3, Math.sin(fu * Math.PI) * streamAlpha, true);
         }
       }
