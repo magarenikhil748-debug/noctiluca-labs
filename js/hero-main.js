@@ -1985,14 +1985,7 @@ function settleScrollState() {
   if (window.ScrollTrigger && typeof window.ScrollTrigger.update === 'function') {
     window.ScrollTrigger.update();
   }
-  triggers.forEach((tr) => {
-    const tw = tr?.getTween?.();
-    if (tw) tw.kill();
-    if (tr?.animation) {
-      window.gsap?.killTweensOf?.(tr.animation);
-      tr.animation.progress(tr.progress, true);
-    }
-  });
+  // Do NOT kill ScrollTrigger scrub tweens here: killing them makes scenes lag far behind the scroll position.
 
   const exactP = previewCamHero ? 0 : getHeroProgress();
   smoothedP = exactP;
@@ -2105,7 +2098,7 @@ function onScrollSync(fromSettle = false) {
   if (!fromSettle) {
     window.__nlSettledY = -1;
     clearTimeout(settleTimer);
-    settleTimer = window.setTimeout(settleScrollState, 230);
+    settleTimer = window.setTimeout(settleScrollState, 1400);
   }
 }
 
