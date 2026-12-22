@@ -1222,9 +1222,9 @@ const COAST_VERT = `
   }
 `;
 
-function makeCoastFrag(mobileFlag, texW, texH) {
-  const marchSteps = mobileFlag ? 36 : 44;
-  const bisectSteps = mobileFlag ? 5 : 6;
+function makeCoastFrag(mobileFlag, texW, texH, lowEndFlag = false) {
+  const marchSteps = lowEndFlag && mobileFlag ? 24 : (mobileFlag ? 36 : 44);
+  const bisectSteps = lowEndFlag && mobileFlag ? 4 : (mobileFlag ? 5 : 6);
   return `
   #define COAST_STEPS ${marchSteps}
   #define BISECT_STEPS ${bisectSteps}
@@ -1574,11 +1574,13 @@ function fillCoastRows(data, w, h, rowStart, rowEnd) {
   }
 }
 
-export function createHeroOcean(canvas, { isMobile, initialVariant }) {
+export function createHeroOcean(canvas, { isMobile, initialVariant, lowEnd = false }) {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: true, depth: true, powerPreference: 'high-performance' });
   if (!gl) throw new Error('WebGL unavailable');
 
   let variant = initialVariant;
+  let mobileFlag = isMobile;
+  let lowEndFlag = Boolean(isMobile && lowEnd);
   const skyProg = link(gl, SKY_VERT, SKY_FRAG);
   const oceanProg = link(gl, OCEAN_VERT, makeOceanFrag(isMobile));
   const cliffProg = link(gl, CLIFF_VERT, CLIFF_FRAG);
@@ -1725,7 +1727,7 @@ export function createHeroOcean(canvas, { isMobile, initialVariant }) {
 
   function initCoastProgram() {
     if (coastProg) return;
-    coastProg = link(gl, COAST_VERT, makeCoastFrag(isMobile, coastW, coastH));
+    coastProg = link(gl, COAST_VERT, makeCoastFrag(isMobile, coastW, coastH, lowEndFlag));
     coastLoc = {
       aPos: gl.getAttribLocation(coastProg, 'aPos'),
       uCoastMap: gl.getUniformLocation(coastProg, 'uCoastMap'),
@@ -1799,11 +1801,13 @@ export function createHeroOcean(canvas, { isMobile, initialVariant }) {
   gl.bindBuffer(gl.ARRAY_BUFFER, skyQuad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
 
-  const oceanMesh = buildGrid(gl, isMobile ? 105 : 172, isMobile ? 105 : 172);
+  const oceanSeg = lowEndFlag && isMobile ? 72 : (isMobile ? 105 : 172);
+  let oceanMesh = buildGrid(gl, oceanSeg, oceanSeg);
+  let lowOceanMesh = lowEndFlag && isMobile ? oceanMesh : null;
   // Higher-density coastal rock geometry specifically for locked /h2 (/) Starlit Ridge
   const cliffs = [0, 1, 2, 3].map((m) =>
     m === 1
-      ? buildCliff(gl, m, isMobile ? 84 : 136, isMobile ? 64 : 104)
+      ? buildCliff(gl, m, lowEndFlag && isMobile ? 54 : (isMobile ? 84 : 136), lowEndFlag && isMobile ? 42 : (isMobile ? 64 : 104))
       : buildCliff(gl, m, isMobile ? 54 : 78, isMobile ? 42 : 62)
   );
 
@@ -1871,12 +1875,25 @@ export function createHeroOcean(canvas, { isMobile, initialVariant }) {
   let lastCam = computeHeroCamera(0, 0, 0, 0, isMobile);
 
   function resize(w, h, mobile) {
+    mobileFlag = Boolean(mobile);
     aspect = Math.max(1, w) / Math.max(1, h);
     fovRad = ((mobile ? 60 : 48) * Math.PI) / 180;
-    const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+    const dprMax = mobile ? (lowEndFlag ? 1.1 : 1.5) : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, dprMax);
     canvas.width = Math.round(Math.max(1, w) * dpr);
     canvas.height = Math.round(Math.max(1, h) * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function setLowEnd(flag) {
+    if (!mobileFlag) return;
+    const next = Boolean(flag);
+    if (next === lowEndFlag) return;
+    lowEndFlag = next;
+    if (lowEndFlag) {
+      if (!lowOceanMesh) lowOceanMesh = buildGrid(gl, 72, 72);
+      oceanMesh = lowOceanMesh;
+    }
   }
 
   function setVariant(next) {
@@ -2028,5 +2045,5 @@ export function createHeroOcean(canvas, { isMobile, initialVariant }) {
     return { cam, vp, surgeFront };
   }
 
-  return { resize, setVariant, addPointerWake, render, warmIdleSlice };
+  return { resize, setVariant, setLowEnd, addPointerWake, render, warmIdleSlice };
 }

@@ -1,6 +1,30 @@
 // Noctiluca Labs — Hero + Dive + Scene 2 (The drift) + Scene 3 (First light) + Scene 4 (Cell-windows)
 // Hero ocean shaders (hero-ocean.js) and approved cell module (noctiluca-cell.js) are untouched.
-// ScrollTrigger uses scrub: true + tight frame damping for instant, zero-lag reversible motion.
+
+if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
+  history.scrollRestoration = 'manual';
+}
+
+function isReloadOrHistoryRestore(persisted = false) {
+  if (persisted) return true;
+  try {
+    const entries = performance.getEntriesByType?.('navigation');
+    const navType = entries && entries[0] ? entries[0].type : '';
+    if (navType === 'reload' || navType === 'back_forward') return true;
+    if (performance.navigation && (performance.navigation.type === 1 || performance.navigation.type === 2)) return true;
+  } catch {}
+  return false;
+}
+
+const bootForceHero = isReloadOrHistoryRestore(false);
+if (bootForceHero) {
+  if (window.location.hash && window.history?.replaceState) {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  }
+  document.documentElement.style.scrollBehavior = 'auto';
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  document.documentElement.style.scrollBehavior = '';
+}
 
 import { HERO_VARIANTS, createHeroOcean } from './hero-ocean.js';
 import { createParticleLayer } from './particles.js';
@@ -202,6 +226,9 @@ let s8InterestRadios = [];
 const s6State = { p: 0 };
 const s7State = { p: 0 };
 let s6LastAnnounced = -1;
+let isStaticPoster = false;
+let posterObserver = null;
+let settleTimer = 0;
 
 function getS6FocusIndex(p) {
   if (p < 0.30) return 0;
@@ -223,6 +250,8 @@ function getScene7ProgressExact() {
 }
 
 function resetScene67Inline() {
+  lastAppliedS6P = -1;
+  lastAppliedS7P = -1;
   if (s5Stage) {
     s5Stage.style.transform = '';
     s5Stage.style.opacity = '';
@@ -258,8 +287,9 @@ function resetScene67Inline() {
 function setS7Reveal(el, enterP, outFade) {
   if (!el) return;
   const op = enterP * outFade;
-  el.style.opacity = op.toFixed(4);
-  el.style.transform = `translate3d(0, ${((1 - enterP) * 12).toFixed(2)}px, 0)`;
+  const dy = (1 - enterP) * 12;
+  el.style.opacity = op >= 0.9999 ? '1' : op.toFixed(4);
+  el.style.transform = Math.abs(dy) < 0.02 ? 'none' : `translate3d(0, ${dy.toFixed(2)}px, 0)`;
   const blurPx = (1 - enterP) * 4.5;
   el.style.filter = blurPx > 0.15 ? `blur(${blurPx.toFixed(2)}px)` : '';
 }
@@ -268,7 +298,7 @@ let lastAppliedS6P = -1;
 let lastAppliedS7P = -1;
 
 function applyScene67(p6, p7) {
-  if (isReduced) return;
+  if (isReduced || isStaticPoster) return;
   lastAppliedS6P = p6;
   lastAppliedS7P = p7;
 
@@ -296,6 +326,7 @@ function applyScene67(p6, p7) {
   } else {
     const panT = smoothstep(0.00, 0.13, p6);
     const s5Out = 1 - smoothstep(0.00, 0.11, p6);
+    const p7HideS6 = 1 - smoothstep(0.01, 0.06, p7);
 
     if (isMobile) {
       // Mobile horizontal exit RIGHT while Scene 6 enters from the LEFT, clipped strictly to stage
@@ -311,7 +342,7 @@ function applyScene67(p6, p7) {
         s5Inner.style.opacity = s5SlideOut.toFixed(4);
       }
       const s6Exit = 1 - smoothstep(0.86, 0.98, p6);
-      const s6Op = smoothstep(0.045, 0.135, p6) * s6Exit * (p7 > 0.02 ? 0 : 1);
+      const s6Op = smoothstep(0.045, 0.135, p6) * s6Exit * p7HideS6;
       if (s6Stage) {
         s6Stage.style.opacity = s6Op > 0.005 ? '1' : '0';
         s6Stage.style.transform = '';
@@ -323,11 +354,12 @@ function applyScene67(p6, p7) {
       if (s6Track) s6Track.style.pointerEvents = s6Op > 0.35 ? 'auto' : 'none';
     } else {
       if (s5Stage) {
+        s5Stage.classList.remove('is-handoff-fixed');
         s5Stage.style.transform = `translate3d(${(-panT * 38).toFixed(2)}vw, 0, 0)`;
         s5Stage.style.opacity = s5Out.toFixed(4);
       }
       const s6Exit = 1 - smoothstep(0.86, 0.98, p6);
-      const s6Op = smoothstep(0.02, 0.13, p6) * s6Exit * (p7 > 0.02 ? 0 : 1);
+      const s6Op = smoothstep(0.02, 0.13, p6) * s6Exit * p7HideS6;
       if (s6Stage) {
         s6Stage.style.opacity = s6Op.toFixed(4);
         s6Stage.style.transform = `translate3d(${((1 - panT) * 28).toFixed(2)}vw, 0, 0)`;
@@ -344,7 +376,7 @@ function applyScene67(p6, p7) {
   }
 
   // Scene 7: Lightkeeper & founder note finish condensing by p7=0.20, HOLD steady 0.20..0.78 (58%), fade out 0.78..0.89
-  const dawnGate = (hasSent || previewDawn) && dawnState.p > 0.02 ? 0 : 1;
+  const dawnGate = clamp(1 - ((hasSent || previewDawn) ? smoothstep(0.01, 0.08, dawnState.p) : 0), 0, 1);
   const copyOut = (1 - smoothstep(0.78, 0.89, p7)) * dawnGate;
   setS7Reveal(s7Label, smoothstep(0.06, 0.13, p7), copyOut);
   s7Words.forEach((w, i) => {
@@ -746,7 +778,7 @@ function setupContactForm() {
     }
   }, { passive: true });
 
-  const previewParams = allowDebugParams ? new URLSearchParams(window.location.search) : null;
+  const previewParams = (allowDebugParams && !bootForceHero) ? new URLSearchParams(window.location.search) : null;
   if (previewParams && previewParams.get('dawn') === '1') {
     previewDawn = true;
     hasSent = true;
@@ -1003,12 +1035,13 @@ function applyVariant(v) {
 
 function getHeroProgress() {
   if (isReduced) return 0.5;
+  if (isStaticPoster) return (window.scrollY || 0) > 36 ? 0.68 : 0;
   const r = track.getBoundingClientRect();
   return clamp(-r.top / Math.max(1, track.offsetHeight - window.innerHeight), 0, 1);
 }
 
 function getScene2ProgressExact() {
-  if (!s2Track || isReduced) return 0;
+  if (!s2Track || isReduced || isStaticPoster) return 0;
   const r = s2Track.getBoundingClientRect();
   const startTop = window.innerHeight * 0.14;
   const dist = Math.max(1, s2Track.offsetHeight - window.innerHeight + startTop);
@@ -1016,25 +1049,32 @@ function getScene2ProgressExact() {
 }
 
 function getScene3ProgressExact() {
-  if (!s3Track || isReduced || isMobile) return 0;
+  if (!s3Track || isReduced || isStaticPoster || isMobile) return 0;
   const r = s3Track.getBoundingClientRect();
   return clamp(-r.top / Math.max(1, s3Track.offsetHeight - window.innerHeight), 0, 1);
 }
 
+function getMobileRevealProgress(el, startRatio, endRatio) {
+  if (!el || isReduced || isStaticPoster) return 0;
+  const vh = Math.max(1, window.innerHeight);
+  const r = el.getBoundingClientRect();
+  return clamp((vh * startRatio - r.top) / Math.max(1, vh * (startRatio - endRatio)), 0, 1);
+}
+
 function getScene4ProgressExact() {
-  if (!s4Track || isReduced) return 0;
+  if (!s4Track || isReduced || isStaticPoster) return 0;
   const r = s4Track.getBoundingClientRect();
   return clamp(-r.top / Math.max(1, s4Track.offsetHeight - window.innerHeight), 0, 1);
 }
 
 function getScene5ProgressExact() {
-  if (!s5Track || isReduced) return 0;
+  if (!s5Track || isReduced || isStaticPoster) return 0;
   const r = s5Track.getBoundingClientRect();
   return clamp(-r.top / Math.max(1, s5Track.offsetHeight - window.innerHeight), 0, 1);
 }
 
 function updateHeroScenes(p) {
-  if (isReduced) {
+  if (isReduced || isStaticPoster) {
     heroScenes.forEach((node) => {
       if (!node) return;
       node.style.opacity = '';
@@ -1061,6 +1101,7 @@ const sparkEnergies = [0, 0, 0, 0];
 
 const s3State = { p: 0 };
 const s3CellP = [0, 0, 0];
+const s3MobState = { head: 0, close: 0 };
 const s3Awakened = [false, false, false];
 
 const s4State = { p: 0 };
@@ -1082,7 +1123,7 @@ function clearTriggers() {
 
 function applyScene2State(p) {
   if (!s2Track) return;
-  if (isReduced) {
+  if (isReduced || isStaticPoster) {
     if (s2Depth) s2Depth.style.opacity = '';
     if (s2Heading) { s2Heading.style.opacity = ''; s2Heading.style.transform = ''; }
     s2Lines.forEach((li) => {
@@ -1099,8 +1140,8 @@ function applyScene2State(p) {
 
   if (s2Heading) {
     const hy = (1 - s2HeadIn) * 18 - (1 - exitFade) * 14;
-    s2Heading.style.opacity = headOp.toFixed(4);
-    s2Heading.style.transform = `translate3d(0, ${hy.toFixed(2)}px, 0)`;
+    s2Heading.style.opacity = headOp >= 0.9999 ? '1' : headOp.toFixed(4);
+    s2Heading.style.transform = Math.abs(hy) < 0.02 ? 'none' : `translate3d(0, ${hy.toFixed(2)}px, 0)`;
   }
 
   // Spread quotes & spark resolution across p ∈ [0.08, 0.80] via remapSceneMotion, then hold 0.80..0.86
@@ -1117,8 +1158,8 @@ function applyScene2State(p) {
     const textOp = arrive * (0.82 + 0.18 * Math.max(isCurrent, settled)) * exitFade;
     const ly = (1 - arrive) * 14 - (1 - exitFade) * 12;
 
-    li.style.opacity = textOp.toFixed(4);
-    li.style.transform = `translate3d(0, ${ly.toFixed(2)}px, 0)`;
+    li.style.opacity = textOp >= 0.9999 ? '1' : textOp.toFixed(4);
+    li.style.transform = Math.abs(ly) < 0.02 ? 'none' : `translate3d(0, ${ly.toFixed(2)}px, 0)`;
     li.classList.toggle('is-interactive', p > 0.08 && p < 0.88 && textOp > 0.18);
 
     const present = smoothstep(0.01, 0.08, p) * 0.22;
@@ -1138,10 +1179,11 @@ function applyCellVisual(i, t) {
   const scale = 0.74 + 0.26 * smoothstep(0.00, 0.85, t);
   const copyIn = smoothstep(0.26, 0.95, t);
 
-  btn.style.opacity = cellOp.toFixed(4);
-  btn.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(4)})`;
-  copy.style.opacity = copyIn.toFixed(4);
-  copy.style.transform = `translate3d(0, ${((1 - copyIn) * 14).toFixed(2)}px, 0)`;
+  const cy = (1 - copyIn) * 14;
+  btn.style.opacity = cellOp >= 0.9999 ? '1' : cellOp.toFixed(4);
+  btn.style.transform = Math.abs(1 - scale) < 0.001 ? 'none' : `translate3d(0, 0, 0) scale(${scale.toFixed(4)})`;
+  copy.style.opacity = copyIn >= 0.9999 ? '1' : copyIn.toFixed(4);
+  copy.style.transform = Math.abs(cy) < 0.02 ? 'none' : `translate3d(0, ${cy.toFixed(2)}px, 0)`;
   item.classList.toggle('is-interactive', cellOp > 0.35);
 
   if (!isReduced && svcCells[i]) {
@@ -1155,7 +1197,7 @@ function applyCellVisual(i, t) {
 }
 
 function applyScene3Desktop(p) {
-  if (!s3Track || isReduced || isMobile) return;
+  if (!s3Track || isReduced || isStaticPoster || isMobile) return;
 
   const headIn = smoothstep(0.00, 0.07, p);
   if (s3Heading) {
@@ -1180,6 +1222,22 @@ function applyScene3Desktop(p) {
     s3Closing.style.opacity = closeIn.toFixed(4);
     s3Closing.style.transform = `translate3d(0, ${((1 - closeIn) * 12).toFixed(2)}px, 0)`;
     s3Closing.classList.toggle('is-interactive', closeIn > 0.3);
+  }
+}
+
+function applyScene3Mobile() {
+  if (!s3Track || isReduced || isStaticPoster || !isMobile) return;
+  if (s3Heading) {
+    s3Heading.style.opacity = s3MobState.head.toFixed(4);
+    s3Heading.style.transform = `translate3d(0, ${((1 - s3MobState.head) * 16).toFixed(2)}px, 0)`;
+  }
+  for (let i = 0; i < 3; i++) {
+    applyCellVisual(i, s3CellP[i]);
+  }
+  if (s3Closing) {
+    s3Closing.style.opacity = s3MobState.close.toFixed(4);
+    s3Closing.style.transform = `translate3d(0, ${((1 - s3MobState.close) * 12).toFixed(2)}px, 0)`;
+    s3Closing.classList.toggle('is-interactive', s3MobState.close > 0.3);
   }
 }
 
@@ -1220,18 +1278,11 @@ function resetScene5Inline() {
 
 // Unified Scene 5: fades Scene 4 out at p5 > 0.001, reveals heading/scaffold 0.02..0.10, runs linear thread 0.08..0.80
 function applyScene5(p) {
-  if (!s5Track || isReduced) return;
+  if (!s5Track || isReduced || isStaticPoster) return;
 
   if (p <= 0.001) {
     if (!isMobile) {
-      if (s4Heading) s4Heading.style.opacity = smoothstep(0.05, 0.12, s4State.p).toFixed(4);
-      s4Entries.forEach(({ card, media, copy, cfg }) => {
-        const openT = smoothstep(cfg.openWin[0], cfg.openWin[1], s4State.p);
-        const copyT = smoothstep(cfg.copyWin[0], cfg.copyWin[1], s4State.p);
-        media.style.opacity = smoothstep(cfg.openWin[0], cfg.openWin[0] + 0.04, s4State.p).toFixed(4);
-        copy.style.opacity = copyT.toFixed(4);
-        card.classList.toggle('is-interactive', openT > 0.55);
-      });
+      applyScene4Desktop(s4State.p);
     } else {
       applyScene4Mobile(s4State.p);
     }
@@ -1264,8 +1315,9 @@ function applyScene5(p) {
   const flowIn = smoothstep(0.06, 0.13, p);
 
   if (s5Head) {
-    s5Head.style.opacity = headIn.toFixed(4);
-    s5Head.style.transform = `translate3d(0, ${((1 - headIn) * 14).toFixed(2)}px, 0)`;
+    const hy = (1 - headIn) * 14;
+    s5Head.style.opacity = headIn >= 0.9999 ? '1' : headIn.toFixed(4);
+    s5Head.style.transform = Math.abs(hy) < 0.02 ? 'none' : `translate3d(0, ${hy.toFixed(2)}px, 0)`;
   }
   if (s5Flow) {
     s5Flow.style.opacity = flowIn.toFixed(4);
@@ -1276,7 +1328,7 @@ function applyScene5(p) {
 
 // Mobile sticky Scene 4 sequence: 3 equal shares (0.08..0.80), each >= 15% readable hold, last holds until exit
 function applyScene4Mobile(p) {
-  if (!s4Track || isReduced || !isMobile) return;
+  if (!s4Track || isReduced || isStaticPoster || !isMobile) return;
   const headIn = smoothstep(0.05, 0.12, p) * (1 - smoothstep(0.88, 0.98, p));
   if (s4Heading) {
     s4Heading.style.opacity = headIn.toFixed(4);
@@ -1311,7 +1363,7 @@ function applyScene4Mobile(p) {
 
 // Desktop Scene 4 sequence: 3 equal shares (0.08..0.80), each >= 15% readable before next opens, last finishes ~0.795
 function applyScene4Desktop(p) {
-  if (!s4Track || isReduced || isMobile) return;
+  if (!s4Track || isReduced || isStaticPoster || isMobile) return;
 
   if (s4DeepWater) {
     s4DeepWater.style.opacity = smoothstep(0.00, 0.14, p).toFixed(4);
@@ -1521,10 +1573,24 @@ function getS3Targets() {
   });
 }
 
+function syncComposedScenes() {
+  if (isReduced || isStaticPoster) return;
+  applyScene2State(s2State.p);
+  if (!isMobile) {
+    applyScene3Desktop(s3State.p);
+    applyScene4Desktop(s4State.p);
+  } else {
+    applyScene3Mobile();
+    applyScene4Mobile(s4State.p);
+  }
+  applyScene5(s5State.p);
+  applyScene67(s6State.p, s7State.p);
+}
+
 function setupScrollTriggers() {
   clearTriggers();
 
-  if (isReduced) {
+  if (isReduced || isStaticPoster) {
     s2State.p = 0;
     s3State.p = 0;
     s4State.p = 0;
@@ -1578,65 +1644,45 @@ function setupScrollTriggers() {
     }));
   };
 
-  makeScrubbedStateTrigger(s2Track, 'top 14%', 'bottom bottom', s2State, () => applyScene2State(s2State.p));
+  makeScrubbedStateTrigger(s2Track, 'top 14%', 'bottom bottom', s2State, () => syncComposedScenes());
 
   if (s3Track && !isMobile) {
-    makeScrubbedStateTrigger(s3Track, 'top top', 'bottom bottom', s3State, () => {
-      if (s4State.p <= 0.001) applyScene3Desktop(s3State.p);
-    });
+    makeScrubbedStateTrigger(s3Track, 'top top', 'bottom bottom', s3State, () => syncComposedScenes());
   } else if (s3Track && isMobile) {
     if (s3Heading) {
-      const hObj = { p: 0 };
-      makeScrubbedStateTrigger(s3Heading, 'top 92%', 'top 72%', hObj, () => {
-        s3Heading.style.opacity = hObj.p.toFixed(4);
-        s3Heading.style.transform = `translate3d(0, ${((1 - hObj.p) * 16).toFixed(2)}px, 0)`;
-      });
+      const hObj = { get p() { return s3MobState.head; }, set p(v) { s3MobState.head = v; } };
+      makeScrubbedStateTrigger(s3Heading, 'top 92%', 'top 72%', hObj, () => syncComposedScenes());
     }
 
     s3Items.forEach((item, i) => {
-      const cObj = { p: 0 };
-      makeScrubbedStateTrigger(item, 'top 90%', 'top 52%', cObj, () => {
-        s3CellP[i] = cObj.p;
-        applyCellVisual(i, cObj.p);
-      });
+      const cObj = { get p() { return s3CellP[i]; }, set p(v) { s3CellP[i] = v; } };
+      makeScrubbedStateTrigger(item, 'top 90%', 'top 52%', cObj, () => syncComposedScenes());
     });
 
     if (s3Closing) {
-      const clObj = { p: 0 };
-      makeScrubbedStateTrigger(s3Closing, 'top 94%', 'top 72%', clObj, () => {
-        s3Closing.style.opacity = clObj.p.toFixed(4);
-        s3Closing.style.transform = `translate3d(0, ${((1 - clObj.p) * 12).toFixed(2)}px, 0)`;
-        s3Closing.classList.toggle('is-interactive', clObj.p > 0.3);
-      });
+      const clObj = { get p() { return s3MobState.close; }, set p(v) { s3MobState.close = v; } };
+      makeScrubbedStateTrigger(s3Closing, 'top 94%', 'top 72%', clObj, () => syncComposedScenes());
     }
   }
 
   // Scene 4: scrubbed 1.1s desktop dive-and-open or mobile sticky triad
-  if (s4Track && !isMobile) {
-    makeScrubbedStateTrigger(s4Track, 'top top', 'bottom bottom', s4State, () => {
-      if (s5State.p <= 0.001) applyScene4Desktop(s4State.p);
-    });
-  } else if (s4Track && isMobile) {
-    makeScrubbedStateTrigger(s4Track, 'top top', 'bottom bottom', s4State, () => {
-      if (s5State.p <= 0.001) applyScene4Mobile(s4State.p);
-    });
+  if (s4Track) {
+    makeScrubbedStateTrigger(s4Track, 'top top', 'bottom bottom', s4State, () => syncComposedScenes());
   }
 
   // Scene 5: scrubbed 1.1s unified sticky timeline
-  makeScrubbedStateTrigger(s5Track, 'top top', 'bottom bottom', s5State, () => {
-    applyScene5(s5State.p);
-  });
+  makeScrubbedStateTrigger(s5Track, 'top top', 'bottom bottom', s5State, () => syncComposedScenes());
 
   // Scene 6: scrubbed 1.1s rightward pan gathering 4 Noctiluca cells (desktop & mobile)
-  makeScrubbedStateTrigger(s6Track, 'top top', 'bottom bottom', s6State, () => {
-    applyScene67(s6State.p, s7State.p);
-  });
+  makeScrubbedStateTrigger(s6Track, 'top top', 'bottom bottom', s6State, () => syncComposedScenes());
 
   // Scene 7: scrubbed 1.1s Lightkeeper reveal & sustained plateau
-  makeScrubbedStateTrigger(s7Track, 'top top', 'bottom bottom', s7State, () => {
-    applyScene67(s6State.p, s7State.p);
-  });
+  makeScrubbedStateTrigger(s7Track, 'top top', 'bottom bottom', s7State, () => syncComposedScenes());
 
+  if (!window.__nlScrollEndHooked) {
+    window.__nlScrollEndHooked = true;
+    window.ScrollTrigger.addEventListener('scrollEnd', settleScrollState);
+  }
   window.ScrollTrigger.refresh();
 }
 
@@ -1766,7 +1812,7 @@ document.querySelectorAll('a[href="#work"], a[href="#contact"], a[href="#hr-trac
 });
 
 const initialAnchor = window.location.hash.slice(1);
-if (initialAnchor === 'work' || initialAnchor === 'contact' || initialAnchor === 'hr-track') {
+if (!bootForceHero && (initialAnchor === 'work' || initialAnchor === 'contact' || initialAnchor === 'hr-track')) {
   scrollToSection(initialAnchor, false);
 }
 
@@ -1802,13 +1848,12 @@ function handleResize() {
   syncParticleAnchors();
 }
 
-let lastHdrDeep = null;
-let lastHdrContact = null;
-let lastHdrDawn = null;
-let lastHdrScrolled = null;
-let lastBodyInView8 = null;
 let s8MobileFrame = 0;
 const s8MobileDtAcc = [0, 0, 0];
+const memHint = Number(typeof navigator !== 'undefined' && navigator.deviceMemory ? navigator.deviceMemory : 0);
+const coreHint = Number(typeof navigator !== 'undefined' && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 0);
+let mobileQualityTier = (isMobile && ((memHint > 0 && memHint <= 4) || (coreHint > 0 && coreHint <= 4))) ? 1 : 0;
+const adaptiveFrameSamples = [];
 const isPerfMode = allowDebugParams && new URLSearchParams(window.location.search).get('perf') === '1';
 const perfLog = isPerfMode ? [] : null;
 const perfBoundaryLog = isPerfMode ? [] : null;
@@ -1819,9 +1864,24 @@ function getContactEnterProgress() {
   return clamp((window.innerHeight - top) / Math.max(1, window.innerHeight * 0.72), 0, 1);
 }
 
+function syncDepthOverlays(hp, p2, p4, p7) {
+  const contactEnter = getContactEnterProgress();
+  const s7EndRise = smoothstep(0.74, 1.00, p7) * 0.46;
+  const preDawnProgress = previewCamHero ? 0 : clamp(s7EndRise + (1 - s7EndRise) * contactEnter, 0, 1);
+  const dawnProgress = getDawnAmountNow(contactEnter);
+  const surfProgress = Math.max(preDawnProgress, dawnProgress);
+  const keepDeepWater = (1 - smoothstep(0.68, 0.96, p7)) * (1 - smoothstep(0.02, 0.65, surfProgress));
+  const nextS2Op = (smoothstep(0.00, 0.12, p2) * keepDeepWater).toFixed(4);
+  const nextS4Op = (smoothstep(0.00, 0.25, p4) * keepDeepWater).toFixed(4);
+  const nextS7RiseOp = ocean ? '0' : (surfProgress * 0.94).toFixed(4);
+  if (s2Depth && s2Depth.style.opacity !== nextS2Op) s2Depth.style.opacity = nextS2Op;
+  if (s4DeepWater && s4DeepWater.style.opacity !== nextS4Op) s4DeepWater.style.opacity = nextS4Op;
+  if (s7DawnRise && s7DawnRise.style.opacity !== nextS7RiseOp) s7DawnRise.style.opacity = nextS7RiseOp;
+}
 function getDawnAmountNow(contactEnterVal) {
   if (previewCamHero) return 1;
   if (!(hasSent || previewDawn)) return 0;
+  if (isReduced || isStaticPoster) return 1;
   const formVis = smoothstep(0.32, 0.96, contactEnterVal);
   const riseEnv = dawnAnim.active
     ? smoothstep(0.14, 0.90, clamp(dawnAnim.elapsed / dawnAnim.dur, 0, 1))
@@ -1843,20 +1903,173 @@ function onScrollSyncHeaderAndTrack(hp, contactTop, contactEnter, dawnNow) {
     const wantDawn = dawnNow > 0.15;
     const wantContact = (contactMode && !wantDawn) || (dawnNow > 0.02 && !wantDawn);
     const wantScrolled = contactMode && contactTop < -12 && !wantDawn;
-    if (wantDeep !== lastHdrDeep) { header.classList.toggle('is-submerged', wantDeep); lastHdrDeep = wantDeep; }
-    if (wantContact !== lastHdrContact) { header.classList.toggle('is-contact', wantContact); lastHdrContact = wantContact; }
-    if (wantDawn !== lastHdrDawn) { header.classList.toggle('is-dawn', wantDawn); lastHdrDawn = wantDawn; }
-    if (wantScrolled !== lastHdrScrolled) { header.classList.toggle('is-contact-scrolled', wantScrolled); lastHdrScrolled = wantScrolled; }
+    header.classList.toggle('is-submerged', wantDeep);
+    header.classList.toggle('is-contact', wantContact);
+    header.classList.toggle('is-dawn', wantDawn);
+    header.classList.toggle('is-contact-scrolled', wantScrolled);
   }
 
-  const wantInView8 = Boolean(!isReduced && (previewCamHero || (contactTrack && contactTop <= window.innerHeight * 0.12 && !dawnAnim.active)));
-  if (wantInView8 !== lastBodyInView8) {
-    document.body.classList.toggle('is-scene8-inview', wantInView8);
-    lastBodyInView8 = wantInView8;
+  const wantInView8 = Boolean(!isReduced && !isStaticPoster && (previewCamHero || (contactTrack && contactTop <= window.innerHeight * 0.12 && !dawnAnim.active)));
+  document.body.classList.toggle('is-scene8-inview', wantInView8);
+}
+
+function syncStaticPosterView() {
+  if (!isStaticPoster) return;
+  if (fbGlow) {
+    fbGlow.style.opacity = (isReduced || (window.scrollY || 0) > 30) ? '1' : '0';
   }
 }
 
-function onScrollSync() {
+function setupPosterObserver() {
+  if (posterObserver) {
+    posterObserver.disconnect();
+    posterObserver = null;
+  }
+  const targets = document.querySelectorAll(
+    '#scene-1, #scene-2, .s2-heading, .s2-line, .s3-heading, .s3-item, .s3-closing, .s4-heading, .cw-card, .s5-head, .s5-beat, .s6-heading, .s6-step, .s7-cell-space, .s7-copy-col, .s8-intro, .s8-form-col'
+  );
+  if (isReduced || typeof IntersectionObserver !== 'function') {
+    targets.forEach((el) => el.classList.add('is-poster-in'));
+    return;
+  }
+  const vh = window.innerHeight || 900;
+  targets.forEach((el) => {
+    const r = el.getBoundingClientRect();
+    el.classList.toggle('is-poster-in', r.top < vh * 0.96 && r.bottom > 0);
+  });
+  posterObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      entry.target.classList.toggle('is-poster-in', entry.isIntersecting);
+    });
+  }, { rootMargin: '-4% 0px -6% 0px', threshold: 0.05 });
+  targets.forEach((el) => posterObserver.observe(el));
+}
+
+function enterStaticPosterMode(reason = 'reduced') {
+  isStaticPoster = true;
+  stopLoop();
+  ocean = null;
+  particles = null;
+  clearTriggers();
+
+  document.body.classList.add('is-poster-mode');
+  document.body.classList.toggle('is-reduced', isReduced);
+  if (reason !== 'reduced') document.body.classList.add('no-webgl');
+  document.body.classList.remove('has-particles', 'is-scene8-inview');
+
+  const fb = stage ? stage.querySelector('.hr-fallback') : null;
+  if (fb) fb.style.opacity = '1';
+
+  updateHeroScenes(0.5);
+  applyScene2State(0);
+  resetScene3Inline();
+  resetScene4Inline();
+  resetScene5Inline();
+  resetScene67Inline();
+  paintWorkFrames();
+  renderStaticCells();
+  setupPosterObserver();
+  syncStaticPosterView();
+  onScrollSync();
+}
+
+function settleScrollState() {
+  clearTimeout(settleTimer);
+  settleTimer = 0;
+  if (isReduced || isStaticPoster) {
+    syncStaticPosterView();
+    onScrollSync();
+    return;
+  }
+
+  if (window.ScrollTrigger && typeof window.ScrollTrigger.update === 'function') {
+    window.ScrollTrigger.update();
+  }
+  triggers.forEach((tr) => {
+    const tw = tr?.getTween?.();
+    if (tw) tw.kill();
+    if (tr?.animation) {
+      window.gsap?.killTweensOf?.(tr.animation);
+      tr.animation.progress(tr.progress, true);
+    }
+  });
+
+  const exactP = previewCamHero ? 0 : getHeroProgress();
+  smoothedP = exactP;
+  s2State.p = getScene2ProgressExact();
+  smoothedS2 = s2State.p;
+  s3State.p = getScene3ProgressExact();
+  smoothedS3 = s3State.p;
+  s4State.p = getScene4ProgressExact();
+  smoothedS4 = s4State.p;
+  s5State.p = getScene5ProgressExact();
+  smoothedS5 = s5State.p;
+  s6State.p = getScene6ProgressExact();
+  smoothedS6 = s6State.p;
+  s7State.p = getScene7ProgressExact();
+  smoothedS7 = s7State.p;
+
+  if (isMobile) {
+    s3MobState.head = getMobileRevealProgress(s3Heading, 0.92, 0.72);
+    s3Items.forEach((item, i) => {
+      s3CellP[i] = getMobileRevealProgress(item, 0.90, 0.52);
+    });
+    s3MobState.close = getMobileRevealProgress(s3Closing, 0.94, 0.72);
+  }
+
+  lastAppliedS6P = -1;
+  lastAppliedS7P = -1;
+  updateHeroScenes(exactP);
+  syncComposedScenes();
+  onScrollSync(true);
+  syncDepthOverlays(exactP, s2State.p, s4State.p, s7State.p);
+  window.__nlSettledY = Math.round(window.scrollY || document.documentElement.scrollTop || 0);
+}
+
+function resetToHeroState() {
+  if (window.location.hash && window.history?.replaceState) {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  }
+  document.documentElement.style.scrollBehavior = 'auto';
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+
+  onResetContact?.(false);
+  smoothedP = 0;
+  s2State.p = 0; smoothedS2 = 0;
+  s3State.p = 0; smoothedS3 = 0;
+  s4State.p = 0; smoothedS4 = 0;
+  s5State.p = 0; smoothedS5 = 0;
+  s6State.p = 0; smoothedS6 = 0;
+  s7State.p = 0; smoothedS7 = 0;
+  s3MobState.head = 0;
+  s3MobState.close = 0;
+  s3CellP.fill(0);
+  s3Awakened.fill(false);
+  s5AnnouncedComplete = false;
+  s6LastAnnounced = -1;
+  lastAppliedS6P = -1;
+  lastAppliedS7P = -1;
+  particles?.resetTransient?.();
+
+  if (window.ScrollTrigger) {
+    if (typeof window.ScrollTrigger.clearScrollMemory === 'function') {
+      window.ScrollTrigger.clearScrollMemory('manual');
+    }
+    window.ScrollTrigger.refresh();
+  }
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  settleScrollState();
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  document.documentElement.style.scrollBehavior = '';
+  window.requestAnimationFrame(() => {
+    if (window.scrollY !== 0) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      settleScrollState();
+    }
+  });
+}
+
+function onScrollSync(fromSettle = false) {
   if (reverseDiveAnim.active && reverseDiveAnim.lastSetY !== null) {
     const curY = window.scrollY || document.documentElement.scrollTop || 0;
     if (Math.abs(curY - reverseDiveAnim.lastSetY) > 16) {
@@ -1866,27 +2079,21 @@ function onScrollSync() {
     }
   }
 
+  if (isStaticPoster) {
+    syncStaticPosterView();
+  }
+
   const hp = previewCamHero ? 0 : getHeroProgress();
   updateHeroScenes(hp);
 
-  if (!isReduced && !useGsapScrub) {
-    const exact2 = getScene2ProgressExact();
-    s2State.p = exact2;
-    applyScene2State(exact2);
-    if (!isMobile) {
-      const exact3 = getScene3ProgressExact();
-      const exact4 = getScene4ProgressExact();
-      s3State.p = exact3;
-      s4State.p = exact4;
-      if (exact4 <= 0.001) applyScene3Desktop(exact3);
-    } else {
-      s4State.p = getScene4ProgressExact();
-    }
+  if (!isReduced && !isStaticPoster && !useGsapScrub) {
+    s2State.p = getScene2ProgressExact();
+    s3State.p = getScene3ProgressExact();
+    s4State.p = getScene4ProgressExact();
     s5State.p = getScene5ProgressExact();
-    applyScene5(s5State.p);
     s6State.p = getScene6ProgressExact();
     s7State.p = getScene7ProgressExact();
-    applyScene67(s6State.p, s7State.p);
+    syncComposedScenes();
   }
 
   const contactTop = contactTrack ? contactTrack.getBoundingClientRect().top : window.innerHeight * 2;
@@ -1894,10 +2101,26 @@ function onScrollSync() {
   const dawnNow = getDawnAmountNow(contactEnter);
   dawnState.p = dawnNow;
   onScrollSyncHeaderAndTrack(hp, contactTop, contactEnter, dawnNow);
+
+  if (!fromSettle) {
+    window.__nlSettledY = -1;
+    clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(settleScrollState, 230);
+  }
 }
 
 window.addEventListener('resize', handleResize, { passive: true });
-window.addEventListener('scroll', onScrollSync, { passive: true });
+window.addEventListener('scroll', () => onScrollSync(false), { passive: true });
+window.addEventListener('pageshow', (ev) => {
+  if (isReloadOrHistoryRestore(Boolean(ev.persisted))) {
+    resetToHeroState();
+  }
+});
+window.addEventListener('load', () => {
+  if (bootForceHero || isReloadOrHistoryRestore(false)) {
+    resetToHeroState();
+  }
+}, { once: true });
 
 function stopLoop() {
   if (rafId) {
@@ -1907,7 +2130,7 @@ function stopLoop() {
 }
 
 function startLoop() {
-  if (rafId || document.hidden || isReduced) return;
+  if (rafId || document.hidden || isReduced || isStaticPoster) return;
   prevTime = performance.now();
   rafId = requestAnimationFrame(frame);
 }
@@ -1922,32 +2145,14 @@ reducedQuery.addEventListener('change', (e) => {
   smoothedP = getHeroProgress();
   document.body.classList.toggle('is-reduced', isReduced);
   if (isReduced) {
-    stopLoop();
-    clearTriggers();
-    document.body.classList.remove('has-particles');
-    document.body.classList.remove('is-scene8-inview');
-    updateHeroScenes(0.5);
-    applyScene2State(0);
-    resetScene3Inline();
-    resetScene4Inline();
-    resetScene5Inline();
-    resetScene67Inline();
-    paintWorkFrames();
-    renderStaticCells();
-    if (fbGlow) fbGlow.style.opacity = '1';
-    onScrollSync();
+    enterStaticPosterMode('reduced');
   } else {
-    document.body.classList.remove('no-webgl');
-    document.body.classList.toggle('has-particles', Boolean(particles));
-    updateHeroScenes(smoothedP);
-    setupScrollTriggers();
-    onScrollSync();
-    startLoop();
+    window.location.reload();
   }
 });
 
 function frame(now) {
-  if (document.hidden || isReduced) {
+  if (document.hidden || isReduced || isStaticPoster) {
     rafId = 0;
     return;
   }
@@ -1958,6 +2163,26 @@ function frame(now) {
   const wallDt = Math.min(0.25, rawFrameSec);
   prevTime = now;
   const elapsed = (now - startTime) * 0.001;
+
+  // Mobile-only adaptive frame-budget monitoring (median of first 45 active frames per tier, ignores screenshot/tab pauses >= 180ms)
+  if (isMobile && ocean && mobileQualityTier < 2 && frameMs > 0 && frameMs < 180 && !(allowDebugParams && window.__nlSkipLowFpsPoster)) {
+    adaptiveFrameSamples.push(frameMs);
+    if (adaptiveFrameSamples.length >= 45) {
+      const sorted = adaptiveFrameSamples.slice().sort((a, b) => a - b);
+      const medMs = sorted[Math.floor(sorted.length * 0.5)] || 0;
+      adaptiveFrameSamples.length = 0;
+      if (mobileQualityTier === 0 && medMs > 33) {
+        mobileQualityTier = 1;
+        ocean.setLowEnd?.(true);
+        particles?.setLowEnd?.(true);
+        handleResize();
+      } else if (mobileQualityTier === 1 && medMs > 50) {
+        mobileQualityTier = 2;
+        enterStaticPosterMode('low-fps');
+        return;
+      }
+    }
+  }
 
   if (dawnAnim.active) {
     dawnAnim.elapsed += dawnAnim.elapsed === 0 ? 0.016 : wallDt;
@@ -1992,8 +2217,10 @@ function frame(now) {
   }
 
   const targetP = previewCamHero ? 0 : getHeroProgress();
-  smoothedP += (targetP - smoothedP) * (1 - Math.exp(-dt * 12.0));
-  smoothedS2 += (s2State.p - smoothedS2) * (1 - Math.exp(-dt * 36.0));
+  if (Math.abs(targetP - smoothedP) > 0.35) smoothedP = targetP;
+  else smoothedP += (targetP - smoothedP) * (1 - Math.exp(-dt * 12.0));
+  if (Math.abs(s2State.p - smoothedS2) > 0.35) smoothedS2 = s2State.p;
+  else smoothedS2 += (s2State.p - smoothedS2) * (1 - Math.exp(-dt * 36.0));
   smoothedS3 += (s3State.p - smoothedS3) * (1 - Math.exp(-dt * 36.0));
   smoothedS4 += (s4State.p - smoothedS4) * (1 - Math.exp(-dt * 36.0));
   smoothedS5 += (s5State.p - smoothedS5) * (1 - Math.exp(-dt * 36.0));
@@ -2021,7 +2248,8 @@ function frame(now) {
   parallaxY += (rawPY - parallaxY) * (1 - Math.exp(-dt * 4));
 
   let st = null;
-  const heroVisible = previewCamHero || ((targetP < 0.99 || smoothedP < 0.999) && (s2State.p < 0.14 || smoothedS2 < 0.14)) || smoothedS7 > 0.38 || surfProgress > 0.002;
+  const exactS2 = getScene2ProgressExact();
+  const heroVisible = previewCamHero || ((targetP < 0.99 || smoothedP < 0.999) && (exactS2 < 0.14 || s2State.p < 0.14 || smoothedS2 < 0.14)) || smoothedS7 > 0.38 || surfProgress > 0.002;
   const keepDeepWater = (1 - smoothstep(0.68, 0.96, smoothedS7)) * (1 - smoothstep(0.02, 0.65, surfProgress));
   const nextS2Op = (smoothstep(0.00, 0.12, s2State.p) * keepDeepWater).toFixed(4);
   const nextS4Op = (smoothstep(0.00, 0.25, s4State.p) * keepDeepWater).toFixed(4);
@@ -2302,55 +2530,60 @@ function init() {
   }
 
   if (!isReduced) {
-    particles = createParticleLayer(particleCanvas, { isMobile });
-    if (particles) document.body.classList.add('has-particles');
+    if (bootForceHero) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+    const lowEndStart = isMobile && mobileQualityTier >= 1;
     try {
-      ocean = createHeroOcean(canvas, { isMobile, initialVariant: active });
-      const fb = stage.querySelector('.hr-fallback');
+      ocean = createHeroOcean(canvas, { isMobile, initialVariant: active, lowEnd: lowEndStart });
+    } catch (err) {
+      ocean = null;
+    }
+
+    if (!ocean) {
+      enterStaticPosterMode('webgl-unavailable');
+    } else {
+      particles = createParticleLayer(particleCanvas, { isMobile, lowEnd: lowEndStart });
+      if (particles) document.body.classList.add('has-particles');
+      const fb = stage ? stage.querySelector('.hr-fallback') : null;
       if (fb) fb.style.opacity = '0';
       if (canvas) {
         canvas.addEventListener('webglcontextlost', (ev) => {
           ev.preventDefault();
-          ocean = null;
-          document.body.classList.add('no-webgl');
-          if (fb) fb.style.opacity = '1';
-          if (fbGlow) fbGlow.style.opacity = '1';
-          onScrollSync();
+          enterStaticPosterMode('webglcontextlost');
         });
       }
-    } catch (err) {
-      document.body.classList.add('no-webgl');
-    }
-    handleResize();
-    setupScrollTriggers();
-    onScrollSync();
-    startTime = prevTime = performance.now();
-    startLoop();
-    if (ocean && typeof ocean.warmIdleSlice === 'function') {
+      handleResize();
+      setupScrollTriggers();
+      if (bootForceHero) resetToHeroState();
+      else onScrollSync();
+      startTime = prevTime = performance.now();
+      startLoop();
       const scheduleWarm = () => {
+        if (isStaticPoster) return;
+        const runSlice = (budget) => {
+          const oceanDone = !ocean || typeof ocean.warmIdleSlice !== 'function' || ocean.warmIdleSlice(budget);
+          if (oceanDone) {
+            particles?.warmIdle?.();
+          } else {
+            scheduleWarm();
+          }
+        };
         if (typeof window.requestIdleCallback === 'function') {
           window.requestIdleCallback((deadline) => {
-            const budget = Math.min(3.2, Math.max(1.2, deadline.timeRemaining() - 0.5));
-            if (!ocean.warmIdleSlice(budget)) scheduleWarm();
+            runSlice(Math.min(3.2, Math.max(1.2, deadline.timeRemaining() - 0.5)));
           }, { timeout: 600 });
         } else {
-          window.setTimeout(() => {
-            if (!ocean.warmIdleSlice(3.0)) scheduleWarm();
-          }, 48);
+          window.setTimeout(() => runSlice(3.0), 48);
         }
       };
       scheduleWarm();
     }
   } else {
-    applyScene2State(0);
-    resetScene3Inline();
-    resetScene4Inline();
-    resetScene5Inline();
-    resetScene67Inline();
-    renderStaticCells();
-    if (fbGlow) fbGlow.style.opacity = '1';
-    onScrollSync();
+    enterStaticPosterMode('reduced');
   }
+
+  window.__nlBootReady = true;
 }
 
 init();

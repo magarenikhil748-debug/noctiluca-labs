@@ -13,9 +13,10 @@ import {
 } from './camera-math.js';
 import { LK_LANDMARKS, LK_POINTS } from './lightkeeper-points.js';
 
-export function createParticleLayer(canvas, { isMobile }) {
+export function createParticleLayer(canvas, { isMobile, lowEnd = false }) {
   const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return null;
+  let lowEndFlag = Boolean(isMobile && lowEnd);
 
   // Lazy-loaded Version 2 Lightkeeper artwork & black-matte alpha keying (ZERO extra DOM <canvas>)
   let lkImg = null;
@@ -44,7 +45,8 @@ export function createParticleLayer(canvas, { isMobile }) {
       windEdge: nx < 0.44 && ny > 0.24 && ny < 0.84
     };
   });
-  const lkAmbient = Array.from({ length: isMobile ? 28 : 56 }, (_, i) => {
+  const lkAmbientBase = isMobile ? 28 : 56;
+  const lkAmbient = Array.from({ length: lkAmbientBase }, (_, i) => {
     const a = Math.sin((i + 1) * 41.31) * 43758.5453;
     const b = Math.sin((i + 1) * 19.73) * 28411.2131;
     const c = Math.sin((i + 1) * 73.17) * 19531.7113;
@@ -142,11 +144,16 @@ export function createParticleLayer(canvas, { isMobile }) {
   let height = 1;
   let dpr = 1;
 
-  const maxSpray = isMobile ? 75 : 155;
-  const maxWake = isMobile ? 50 : 115;
-  const maxDive = isMobile ? 42 : 88;
-  const maxTrail = isMobile ? 36 : 80;
-  const maxFlecks = isMobile ? 28 : 60;
+  const maxSprayBase = isMobile ? 75 : 155;
+  const maxWakeBase = isMobile ? 50 : 115;
+  const maxDiveBase = isMobile ? 42 : 88;
+  const maxTrailBase = isMobile ? 36 : 80;
+  const maxFlecksBase = isMobile ? 28 : 60;
+  let maxSpray = lowEndFlag ? 38 : maxSprayBase;
+  let maxWake = lowEndFlag ? 26 : maxWakeBase;
+  let maxDive = lowEndFlag ? 22 : maxDiveBase;
+  let maxTrail = lowEndFlag ? 18 : maxTrailBase;
+  let maxFlecks = lowEndFlag ? 14 : maxFlecksBase;
 
   const spray = [];
   const wake = [];
@@ -212,10 +219,43 @@ export function createParticleLayer(canvas, { isMobile }) {
   function resize(rectW, rectH) {
     width = Math.max(1, Math.round(rectW));
     height = Math.max(1, Math.round(rectH));
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, lowEndFlag ? 1.1 : 2);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function setLowEnd(flag) {
+    if (!isMobile) return;
+    lowEndFlag = Boolean(flag);
+    const scale = lowEndFlag ? 0.5 : 1;
+    maxSpray = Math.max(16, Math.round(maxSprayBase * scale));
+    maxWake = Math.max(14, Math.round(maxWakeBase * scale));
+    maxDive = Math.max(14, Math.round(maxDiveBase * scale));
+    maxTrail = Math.max(12, Math.round(maxTrailBase * scale));
+    maxFlecks = Math.max(10, Math.round(maxFlecksBase * scale));
+    if (spray.length > maxSpray) spray.length = maxSpray;
+    if (wake.length > maxWake) wake.length = maxWake;
+    if (divePlankton.length > maxDive) divePlankton.length = maxDive;
+    if (trail.length > maxTrail) trail.length = maxTrail;
+    if (flecks.length > maxFlecks) flecks.length = maxFlecks;
+  }
+
+  function resetTransient() {
+    spray.length = 0;
+    wake.length = 0;
+    trail.length = 0;
+    flecks.length = 0;
+    lkMaskCachedCut = -99;
+    for (let i = 0; i < sparkState.length; i++) {
+      sparkState[i].energy = 0;
+      sparkState[i].hover = 0;
+      sparkState[i].lastBurst = -99;
+    }
+  }
+
+  function warmIdle() {
+    ensureLkImage();
   }
 
   function setCalmRects(rects) {
@@ -1529,6 +1569,9 @@ export function createParticleLayer(canvas, { isMobile }) {
         }
         ctx.restore();
 
+        if (!s7Maker || artIn <= 0.01) {
+          lkMaskCachedCut = -99;
+        }
         if (lkReady && artAlpha > 0.01 && lkMaskCtx) {
           const needMaskRedraw = !(artIn >= 0.995 && lkMaskCachedCut >= 0.995) && Math.abs(artIn - lkMaskCachedCut) > 0.004;
           if (needMaskRedraw) {
@@ -1573,7 +1616,8 @@ export function createParticleLayer(canvas, { isMobile }) {
 
         if (particlePresence > 0.015) {
           const shimmerY = ((time / 8.2) % 1.0) * 1.15 - 0.08;
-          for (let i = 0; i < lkPts.length; i++) {
+          const ptStep = lowEndFlag ? 2 : 1;
+          for (let i = 0; i < lkPts.length; i += ptStep) {
             const p = lkPts[i];
             const gStart = (1 - clamp((p.ny - 0.08) / 0.86, 0, 1)) * 0.45 + p.jitter * 0.35;
             const gT = smoothstep(gStart, gStart + 0.28, gatherP);
@@ -1709,6 +1753,9 @@ export function createParticleLayer(canvas, { isMobile }) {
 
   return {
     resize,
+    setLowEnd,
+    resetTransient,
+    warmIdle,
     setCalmRects,
     setSparkAnchor,
     flareSpark,
