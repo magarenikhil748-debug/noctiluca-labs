@@ -30,11 +30,7 @@ function escapeHtml(text) {
 }
 
 const PRODUCTION_ALLOWED_HOSTS = new Set([
-  'noctiluca-labs.vercel.app',
-  'noctilucalabs.in',
-  'www.noctilucalabs.in',
-  'noctiluca.in',
-  'www.noctiluca.in'
+  'noctiluca-labs.vercel.app'
 ]);
 
 function normalizeHost(raw) {
