@@ -29,25 +29,46 @@ function escapeHtml(text) {
     .replace(/'/g, '&#39;');
 }
 
-function isAllowedHost(hostHeader) {
-  if (!hostHeader) return false;
-  const hostname = hostHeader.split(':')[0].trim().toLowerCase();
-  if (!hostname) return false;
+const PRODUCTION_ALLOWED_HOSTS = new Set([
+  'noctiluca-labs.vercel.app'
+]);
+
+function normalizeHost(raw) {
+  if (!raw) return '';
+  return String(raw)
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .split('/')[0]
+    .split(':')[0]
+    .trim();
+}
+
+function isLocalDevHost(hostname) {
   if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') return true;
   if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)) return true;
   if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname)) return true;
   const m172 = hostname.match(/^172\.(\d{1,2})\.\d{1,3}\.\d{1,3}$/);
-  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
-  if (hostname === 'noctiluca-labs.vercel.app' || hostname === 'noctilucalabs.in' || hostname === 'www.noctilucalabs.in' || hostname === 'noctiluca.in' || hostname === 'www.noctiluca.in') return true;
-  if (/^noctiluca-labs(?:-[a-z0-9-]+)*\.vercel\.app$/.test(hostname)) return true;
+  return Boolean(m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31);
+}
+
+function isAllowedHost(hostHeader) {
+  if (!hostHeader) return false;
+  const rawLower = String(hostHeader).trim().toLowerCase();
+  const hostname = rawLower === '[::1]' || rawLower.startsWith('[::1]:')
+    ? '[::1]'
+    : normalizeHost(rawLower);
+  if (!hostname) return false;
+  if (process.env.VERCEL_ENV !== 'production' && isLocalDevHost(hostname)) return true;
+  if (PRODUCTION_ALLOWED_HOSTS.has(hostname)) return true;
   const envHosts = [
     process.env.VERCEL_PROJECT_PRODUCTION_URL,
     process.env.VERCEL_BRANCH_URL,
     process.env.VERCEL_URL,
     process.env.SITE_HOST
   ]
-    .filter(Boolean)
-    .map((h) => String(h).trim().toLowerCase().split(':')[0]);
+    .map(normalizeHost)
+    .filter(Boolean);
   return envHosts.includes(hostname);
 }
 
@@ -192,7 +213,7 @@ function validateContact(value) {
   if (value.length > 160) {
     return { valid: false, message: 'Please keep your phone or email under 160 characters.' };
   }
-  if (EMAIL_RE.test(value)) {
+  if (!value.includes('..') && EMAIL_RE.test(value)) {
     return { valid: true, contactType: 'email' };
   }
   if (PHONE_CHARS_RE.test(value)) {

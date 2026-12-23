@@ -2,3 +2,9 @@ server.mjs
 README.md
 .env
 .env.*
+db/
+scripts/
+AUDIT/
+desktop.ini
+Thumbs.db
+*.log

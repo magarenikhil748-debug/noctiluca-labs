@@ -2,6 +2,31 @@
 // Hero ocean shaders (hero-ocean.js) and approved cell module (noctiluca-cell.js) are untouched.
 // ScrollTrigger uses scrub: true + tight frame damping for instant, zero-lag reversible motion.
 
+if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
+  history.scrollRestoration = 'manual';
+}
+
+function isReloadOrHistoryRestore(persisted = false) {
+  if (persisted) return true;
+  try {
+    const entries = performance.getEntriesByType?.('navigation');
+    const navType = entries && entries[0] ? entries[0].type : '';
+    if (navType === 'reload' || navType === 'back_forward') return true;
+    if (performance.navigation && (performance.navigation.type === 1 || performance.navigation.type === 2)) return true;
+  } catch {}
+  return false;
+}
+
+const bootForceHero = isReloadOrHistoryRestore(false);
+if (bootForceHero) {
+  if (window.location.hash && window.history?.replaceState) {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  }
+  document.documentElement.style.scrollBehavior = 'auto';
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  document.documentElement.style.scrollBehavior = '';
+}
+
 import { HERO_VARIANTS, createHeroOcean } from './hero-ocean.js';
 import { createParticleLayer } from './particles.js';
 import { createNoctilucaCell } from './noctiluca-cell.js';
@@ -58,6 +83,7 @@ const s2Dots = s2Lines.map((li) => li.querySelector('.s2-spark-dot'));
 const s3Track = document.getElementById('scene-services');
 const s3Heading = document.getElementById('s3-heading');
 const s3Closing = document.getElementById('s3-closing');
+const s3AskLink = s3Closing ? s3Closing.querySelector('.s3-ask') : null;
 const s3Items = Array.from(document.querySelectorAll('.s3-item'));
 const s3Btns = Array.from(document.querySelectorAll('[data-cell-btn]'));
 const s3Canvases = Array.from(document.querySelectorAll('.s3-canvas'));
@@ -124,7 +150,11 @@ function applyScene5Beats(p, forceComplete = false) {
     st.textContent = isDone ? S5_BEAT_DONE_TEXT[i] : 'Waiting';
   }
   const showReplay = forceComplete || p >= 0.78;
-  if (s5Replay) s5Replay.classList.toggle('is-visible', showReplay);
+  if (s5Replay) {
+    s5Replay.classList.toggle('is-visible', showReplay);
+    s5Replay.tabIndex = showReplay ? 0 : -1;
+    s5Replay.setAttribute('aria-hidden', showReplay ? 'false' : 'true');
+  }
 
   if (!forceComplete && s5LiveSr) {
     if (p >= 0.80 && !s5AnnouncedComplete) {
@@ -202,6 +232,7 @@ let s8InterestRadios = [];
 const s6State = { p: 0 };
 const s7State = { p: 0 };
 let s6LastAnnounced = -1;
+let isStaticPoster = false;
 
 function getS6FocusIndex(p) {
   if (p < 0.30) return 0;
@@ -211,18 +242,20 @@ function getS6FocusIndex(p) {
 }
 
 function getScene6ProgressExact() {
-  if (!s6Track || isReduced) return 0;
+  if (!s6Track || isReduced || isStaticPoster) return 0;
   const r = s6Track.getBoundingClientRect();
   return clamp(-r.top / Math.max(1, s6Track.offsetHeight - window.innerHeight), 0, 1);
 }
 
 function getScene7ProgressExact() {
-  if (!s7Track || isReduced) return 0;
+  if (!s7Track || isReduced || isStaticPoster) return 0;
   const r = s7Track.getBoundingClientRect();
   return clamp(-r.top / Math.max(1, s7Track.offsetHeight - window.innerHeight), 0, 1);
 }
 
 function resetScene67Inline() {
+  lastAppliedS6P = -1;
+  lastAppliedS7P = -1;
   if (s5Stage) {
     s5Stage.style.transform = '';
     s5Stage.style.opacity = '';
@@ -268,7 +301,7 @@ let lastAppliedS6P = -1;
 let lastAppliedS7P = -1;
 
 function applyScene67(p6, p7) {
-  if (isReduced) return;
+  if (isReduced || isStaticPoster) return;
   lastAppliedS6P = p6;
   lastAppliedS7P = p7;
 
@@ -368,6 +401,7 @@ function applyScene67(p6, p7) {
 function setupContactForm() {
   contactForm = document.getElementById('contact-form');
   if (!contactForm) return;
+  contactForm.noValidate = true;
 
   const nameInput = document.getElementById('contact-name');
   const businessInput = document.getElementById('contact-business');
@@ -445,10 +479,14 @@ function setupContactForm() {
   function syncContactInputMode() {
     if (!contactInput) return;
     const val = contactInput.value.trim();
-    if (!val || val.includes('@') || /[a-zA-Z]/.test(val)) {
+    if (!val) {
+      contactInput.setAttribute('inputmode', 'text');
+    } else if (val.includes('@')) {
       contactInput.setAttribute('inputmode', 'email');
-    } else if (/^[\d+\s().-]+$/.test(val)) {
+    } else if (/^[\d+\s()-]+$/.test(val)) {
       contactInput.setAttribute('inputmode', 'tel');
+    } else {
+      contactInput.setAttribute('inputmode', 'text');
     }
   }
 
@@ -527,6 +565,25 @@ function setupContactForm() {
     return null;
   }
 
+  function focusErrorTarget(targetId) {
+    cancelSectionJump();
+    const targetEl = document.getElementById(targetId);
+    if (!targetEl) return;
+    const container = targetEl.closest('[data-s8-field]') || targetEl.closest('fieldset') || targetEl;
+    const hdrH = header ? header.getBoundingClientRect().height : 58;
+    const padTop = hdrH + 24;
+    const rect = container.getBoundingClientRect();
+    const outAbove = rect.top < padTop - 6;
+    const outBelow = rect.bottom > window.innerHeight - 20;
+    if (outAbove || outBelow) {
+      const maxTop = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const nextTop = clamp((window.scrollY || document.documentElement.scrollTop || 0) + rect.top - padTop, 0, maxTop);
+      window.scrollTo({ top: nextTop, behavior: 'instant' });
+    }
+    targetEl.focus({ preventScroll: true });
+    onScrollSync();
+  }
+
   function renderErrorSummary(failures) {
     if (!errorSummary) return;
     if (!failures.length) {
@@ -546,7 +603,7 @@ function setupContactForm() {
       a.textContent = f.prompt;
       a.addEventListener('click', (e) => {
         e.preventDefault();
-        document.getElementById(f.targetId)?.focus({ preventScroll: false });
+        focusErrorTarget(f.targetId);
       });
       li.appendChild(a);
       list.appendChild(li);
@@ -656,6 +713,7 @@ function setupContactForm() {
       dawnAnim.elapsed = 0;
       dawnAnim.settled = false;
 
+      contactForm.inert = true;
       contactForm.classList.add('is-dawn-leaving');
       if (contactTrack) contactTrack.classList.add('is-dawn');
       if (dawnNote) {
@@ -666,6 +724,7 @@ function setupContactForm() {
     } else {
       dawnAnim.active = false;
       dawnAnim.settled = true;
+      contactForm.inert = true;
       contactForm.classList.remove('is-dawn-leaving');
       if (dawnNote) {
         dawnNote.classList.remove('is-entering');
@@ -693,6 +752,7 @@ function setupContactForm() {
       dawnNote.hidden = true;
       dawnNote.classList.remove('is-entering');
     }
+    contactForm.inert = false;
     contactForm.classList.remove('is-dawn-leaving');
     contactForm.hidden = false;
     contactForm.reset();
@@ -732,6 +792,7 @@ function setupContactForm() {
   }
 
   const cancelDiveOnUserInput = () => {
+    cancelSectionJump();
     if (!reverseDiveAnim.active) return;
     reverseDiveAnim.active = false;
     reverseDiveAnim.lastSetY = null;
@@ -746,7 +807,7 @@ function setupContactForm() {
     }
   }, { passive: true });
 
-  const previewParams = allowDebugParams ? new URLSearchParams(window.location.search) : null;
+  const previewParams = (allowDebugParams && !bootForceHero) ? new URLSearchParams(window.location.search) : null;
   if (previewParams && previewParams.get('dawn') === '1') {
     previewDawn = true;
     hasSent = true;
@@ -868,7 +929,6 @@ function setupContactForm() {
           submitError.textContent = 'That didn’t go through. Your words are still here. You can message on WhatsApp instead.';
         }
         submitError.hidden = false;
-        announceStatus(submitError.textContent);
       }
     } finally {
       window.clearTimeout(timeoutId);
@@ -986,7 +1046,7 @@ function applyVariant(v) {
   active = v;
   if (caption) caption.textContent = v.label;
   document.title = isProductionRoot
-    ? 'Noctiluca Labs — Your business, running without you chasing it'
+    ? 'Noctiluca Labs | Websites, systems and automation for small businesses'
     : `Noctiluca Labs — ${v.label}`;
   if (isProductionRoot) {
     if (switchNav) switchNav.style.display = 'none';
@@ -1003,12 +1063,13 @@ function applyVariant(v) {
 
 function getHeroProgress() {
   if (isReduced) return 0.5;
+  if (isStaticPoster) return (window.scrollY || 0) > 36 ? 0.68 : 0;
   const r = track.getBoundingClientRect();
   return clamp(-r.top / Math.max(1, track.offsetHeight - window.innerHeight), 0, 1);
 }
 
 function getScene2ProgressExact() {
-  if (!s2Track || isReduced) return 0;
+  if (!s2Track || isReduced || isStaticPoster) return 0;
   const r = s2Track.getBoundingClientRect();
   const startTop = window.innerHeight * 0.14;
   const dist = Math.max(1, s2Track.offsetHeight - window.innerHeight + startTop);
@@ -1016,25 +1077,25 @@ function getScene2ProgressExact() {
 }
 
 function getScene3ProgressExact() {
-  if (!s3Track || isReduced || isMobile) return 0;
+  if (!s3Track || isReduced || isStaticPoster || isMobile) return 0;
   const r = s3Track.getBoundingClientRect();
   return clamp(-r.top / Math.max(1, s3Track.offsetHeight - window.innerHeight), 0, 1);
 }
 
 function getScene4ProgressExact() {
-  if (!s4Track || isReduced) return 0;
+  if (!s4Track || isReduced || isStaticPoster) return 0;
   const r = s4Track.getBoundingClientRect();
   return clamp(-r.top / Math.max(1, s4Track.offsetHeight - window.innerHeight), 0, 1);
 }
 
 function getScene5ProgressExact() {
-  if (!s5Track || isReduced) return 0;
+  if (!s5Track || isReduced || isStaticPoster) return 0;
   const r = s5Track.getBoundingClientRect();
   return clamp(-r.top / Math.max(1, s5Track.offsetHeight - window.innerHeight), 0, 1);
 }
 
 function updateHeroScenes(p) {
-  if (isReduced) {
+  if (isReduced || isStaticPoster) {
     heroScenes.forEach((node) => {
       if (!node) return;
       node.style.opacity = '';
@@ -1082,7 +1143,7 @@ function clearTriggers() {
 
 function applyScene2State(p) {
   if (!s2Track) return;
-  if (isReduced) {
+  if (isReduced || isStaticPoster) {
     if (s2Depth) s2Depth.style.opacity = '';
     if (s2Heading) { s2Heading.style.opacity = ''; s2Heading.style.transform = ''; }
     s2Lines.forEach((li) => {
@@ -1140,6 +1201,7 @@ function applyCellVisual(i, t) {
 
   btn.style.opacity = cellOp.toFixed(4);
   btn.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(4)})`;
+  btn.tabIndex = (isMobile || cellOp > 0.35) ? 0 : -1;
   copy.style.opacity = copyIn.toFixed(4);
   copy.style.transform = `translate3d(0, ${((1 - copyIn) * 14).toFixed(2)}px, 0)`;
   item.classList.toggle('is-interactive', cellOp > 0.35);
@@ -1155,7 +1217,7 @@ function applyCellVisual(i, t) {
 }
 
 function applyScene3Desktop(p) {
-  if (!s3Track || isReduced || isMobile) return;
+  if (!s3Track || isReduced || isStaticPoster || isMobile) return;
 
   const headIn = smoothstep(0.00, 0.07, p);
   if (s3Heading) {
@@ -1179,14 +1241,17 @@ function applyScene3Desktop(p) {
   if (s3Closing) {
     s3Closing.style.opacity = closeIn.toFixed(4);
     s3Closing.style.transform = `translate3d(0, ${((1 - closeIn) * 12).toFixed(2)}px, 0)`;
-    s3Closing.classList.toggle('is-interactive', closeIn > 0.3);
+    const closeActive = closeIn > 0.3;
+    s3Closing.classList.toggle('is-interactive', closeActive);
+    if (s3AskLink) s3AskLink.tabIndex = closeActive ? 0 : -1;
   }
 }
 
 function resetScene3Inline() {
   if (s3Heading) { s3Heading.style.opacity = ''; s3Heading.style.transform = ''; }
-  if (s3Closing) { s3Closing.style.opacity = ''; s3Closing.style.transform = ''; s3Closing.classList.toggle('is-interactive', isReduced); }
-  s3Btns.forEach((btn) => { btn.style.opacity = ''; btn.style.transform = ''; });
+  if (s3Closing) { s3Closing.style.opacity = ''; s3Closing.style.transform = ''; s3Closing.classList.toggle('is-interactive', isReduced || isStaticPoster); }
+  if (s3AskLink) s3AskLink.tabIndex = 0;
+  s3Btns.forEach((btn) => { btn.style.opacity = ''; btn.style.transform = ''; btn.tabIndex = 0; });
   s3Copies.forEach((copy) => { if (copy) { copy.style.opacity = ''; copy.style.transform = ''; } });
   s3Items.forEach((item) => {
     item.style.opacity = '';
@@ -1201,7 +1266,8 @@ function resetScene4Inline() {
   s4Entries.forEach(({ card, media, wrap, frameCanvas, copy }) => {
     card.style.opacity = '';
     card.style.transform = '';
-    card.classList.toggle('is-interactive', isReduced || isMobile);
+    card.tabIndex = 0;
+    card.classList.toggle('is-interactive', isReduced || isStaticPoster || isMobile);
     media.style.opacity = '';
     media.style.transform = '';
     wrap.style.clipPath = '';
@@ -1220,18 +1286,11 @@ function resetScene5Inline() {
 
 // Unified Scene 5: fades Scene 4 out at p5 > 0.001, reveals heading/scaffold 0.02..0.10, runs linear thread 0.08..0.80
 function applyScene5(p) {
-  if (!s5Track || isReduced) return;
+  if (!s5Track || isReduced || isStaticPoster) return;
 
   if (p <= 0.001) {
     if (!isMobile) {
-      if (s4Heading) s4Heading.style.opacity = smoothstep(0.05, 0.12, s4State.p).toFixed(4);
-      s4Entries.forEach(({ card, media, copy, cfg }) => {
-        const openT = smoothstep(cfg.openWin[0], cfg.openWin[1], s4State.p);
-        const copyT = smoothstep(cfg.copyWin[0], cfg.copyWin[1], s4State.p);
-        media.style.opacity = smoothstep(cfg.openWin[0], cfg.openWin[0] + 0.04, s4State.p).toFixed(4);
-        copy.style.opacity = copyT.toFixed(4);
-        card.classList.toggle('is-interactive', openT > 0.55);
-      });
+      applyScene4Desktop(s4State.p);
     } else {
       applyScene4Mobile(s4State.p);
     }
@@ -1242,21 +1301,40 @@ function applyScene5(p) {
     return;
   }
 
-  // Softly fade Scene 4 out as outgoing light leaves Cozy Moments
+  // Softly fade Scene 4 (and any lagging Scene 3 label on fast jumps) out as outgoing light leaves Cozy Moments
   const s4Out = 1 - smoothstep(0.00, 0.09, p);
   if (!isMobile) {
+    if (s3Heading) s3Heading.style.opacity = (smoothstep(0.00, 0.07, s3State.p) * (1 - smoothstep(0.00, 0.08, s4State.p)) * s4Out).toFixed(4);
+    if (s3Closing) {
+      s3Closing.style.opacity = (smoothstep(0.12, 0.20, s3State.p) * (1 - smoothstep(0.00, 0.08, s4State.p)) * s4Out).toFixed(4);
+      if (s4Out <= 0.01) {
+        s3Closing.classList.remove('is-interactive');
+        if (s3AskLink) s3AskLink.tabIndex = -1;
+      }
+    }
+    s3Copies.forEach((copy, i) => {
+      if (copy) copy.style.opacity = (smoothstep(0.26, 0.95, s3CellP[i]) * (1 - smoothstep(0.00, 0.08, s4State.p)) * s4Out).toFixed(4);
+    });
+    if (s4Out <= 0.01) {
+      s3Items.forEach((it) => it.classList.remove('is-interactive'));
+      s3Btns.forEach((b) => { b.tabIndex = -1; });
+    }
     if (s4Heading) s4Heading.style.opacity = (smoothstep(0.05, 0.12, s4State.p) * s4Out).toFixed(4);
     s4Entries.forEach(({ card, media, copy, cfg }) => {
       const copyT = smoothstep(cfg.copyWin[0], cfg.copyWin[1], s4State.p);
       media.style.opacity = (smoothstep(cfg.openWin[0], cfg.openWin[0] + 0.04, s4State.p) * s4Out).toFixed(4);
       copy.style.opacity = (copyT * s4Out).toFixed(4);
-      card.classList.toggle('is-interactive', p < 0.04);
+      const active4 = p < 0.04;
+      card.classList.toggle('is-interactive', active4);
+      card.tabIndex = active4 ? 0 : -1;
     });
   } else {
     if (s4Heading) s4Heading.style.opacity = s4Out.toFixed(4);
     s4Entries.forEach(({ card }, slot) => {
       if (slot === 2) card.style.opacity = s4Out.toFixed(4);
-      card.classList.toggle('is-interactive', slot === 2 && p < 0.04);
+      const active4 = slot === 2 && p < 0.04;
+      card.classList.toggle('is-interactive', active4);
+      card.tabIndex = active4 ? 0 : -1;
     });
   }
 
@@ -1276,7 +1354,7 @@ function applyScene5(p) {
 
 // Mobile sticky Scene 4 sequence: 3 equal shares (0.08..0.80), each >= 15% readable hold, last holds until exit
 function applyScene4Mobile(p) {
-  if (!s4Track || isReduced || !isMobile) return;
+  if (!s4Track || isReduced || isStaticPoster || !isMobile) return;
   const headIn = smoothstep(0.05, 0.12, p) * (1 - smoothstep(0.88, 0.98, p));
   if (s4Heading) {
     s4Heading.style.opacity = headIn.toFixed(4);
@@ -1294,7 +1372,9 @@ function applyScene4Mobile(p) {
     const outT = 1 - smoothstep(outStart, outEnd, p);
     const vis = inT * outT;
     card.style.opacity = vis.toFixed(4);
-    card.classList.toggle('is-interactive', vis > 0.45);
+    const active4m = vis > 0.45;
+    card.classList.toggle('is-interactive', active4m);
+    card.tabIndex = active4m ? 0 : -1;
     const cornerEnd = isLast ? 0.790 : baseY + 0.145;
     const cornerSettle = clamp((p - inStart) / Math.max(1e-4, cornerEnd - inStart), 0, 1);
     const unfold = clamp(inT, 0, 1);
@@ -1311,10 +1391,17 @@ function applyScene4Mobile(p) {
 
 // Desktop Scene 4 sequence: 3 equal shares (0.08..0.80), each >= 15% readable before next opens, last finishes ~0.795
 function applyScene4Desktop(p) {
-  if (!s4Track || isReduced || isMobile) return;
+  if (!s4Track || isReduced || isStaticPoster || isMobile) return;
 
   if (s4DeepWater) {
-    s4DeepWater.style.opacity = smoothstep(0.00, 0.14, p).toFixed(4);
+    const contactEnterNow = getContactEnterProgress();
+    const s7Now = Math.max(s7State.p, getScene7ProgressExact());
+    const surfNow = Math.max(
+      previewCamHero ? 0 : clamp(smoothstep(0.74, 1.00, s7Now) * 0.46 + contactEnterNow, 0, 1),
+      getDawnAmountNow(contactEnterNow)
+    );
+    const keepDeep = (1 - smoothstep(0.68, 0.96, s7Now)) * (1 - smoothstep(0.02, 0.65, surfNow));
+    s4DeepWater.style.opacity = (smoothstep(0.00, 0.14, p) * keepDeep).toFixed(4);
   }
 
   // Restore Scene 3 cleanly when reversed back to p = 0
@@ -1324,6 +1411,7 @@ function applyScene4Desktop(p) {
     if (s4Heading) { s4Heading.style.opacity = '0'; s4Heading.style.transform = 'translate3d(0, 16px, 0)'; }
     s4Entries.forEach(({ card, media, wrap, frameCanvas, copy }) => {
       card.classList.remove('is-interactive');
+      card.tabIndex = -1;
       media.style.opacity = '0';
       wrap.style.clipPath = 'inset(38% 38% 38% 38% round 999px)';
       frameCanvas.style.opacity = '0';
@@ -1338,12 +1426,15 @@ function applyScene4Desktop(p) {
   if (s3Heading) s3Heading.style.opacity = (smoothstep(0.00, 0.07, s3State.p) * labelsOut).toFixed(4);
   if (s3Closing) {
     s3Closing.style.opacity = (smoothstep(0.12, 0.20, s3State.p) * labelsOut).toFixed(4);
-    s3Closing.classList.toggle('is-interactive', p < 0.03);
+    const clActive = p < 0.03;
+    s3Closing.classList.toggle('is-interactive', clActive);
+    if (s3AskLink) s3AskLink.tabIndex = clActive ? 0 : -1;
   }
   s3Copies.forEach((copy, i) => {
     if (copy) copy.style.opacity = (smoothstep(0.26, 0.95, s3CellP[i]) * labelsOut).toFixed(4);
   });
   s3Items.forEach((it) => it.classList.toggle('is-interactive', p < 0.03));
+  if (p >= 0.03) s3Btns.forEach((b) => { b.tabIndex = -1; });
 
   // 2. Heading appears subtly as cells begin their first dive
   const headIn = smoothstep(0.05, 0.12, p);
@@ -1397,7 +1488,9 @@ function applyScene4Desktop(p) {
 
     copy.style.opacity = copyT.toFixed(4);
     copy.style.transform = `translate3d(0, ${((1 - copyT) * 12).toFixed(2)}px, 0)`;
-    card.classList.toggle('is-interactive', openT > 0.55);
+    const active4d = openT > 0.55;
+    card.classList.toggle('is-interactive', active4d);
+    card.tabIndex = active4d ? 0 : -1;
   });
 }
 
@@ -1521,10 +1614,23 @@ function getS3Targets() {
   });
 }
 
+function syncComposedScenes() {
+  if (isReduced || isStaticPoster) return;
+  applyScene2State(s2State.p);
+  if (!isMobile) {
+    applyScene3Desktop(s3State.p);
+    applyScene4Desktop(s4State.p);
+  } else {
+    applyScene4Mobile(s4State.p);
+  }
+  applyScene5(s5State.p);
+  applyScene67(s6State.p, s7State.p);
+}
+
 function setupScrollTriggers() {
   clearTriggers();
 
-  if (isReduced) {
+  if (isReduced || isStaticPoster) {
     s2State.p = 0;
     s3State.p = 0;
     s4State.p = 0;
@@ -1578,12 +1684,10 @@ function setupScrollTriggers() {
     }));
   };
 
-  makeScrubbedStateTrigger(s2Track, 'top 14%', 'bottom bottom', s2State, () => applyScene2State(s2State.p));
+  makeScrubbedStateTrigger(s2Track, 'top 14%', 'bottom bottom', s2State, () => syncComposedScenes());
 
   if (s3Track && !isMobile) {
-    makeScrubbedStateTrigger(s3Track, 'top top', 'bottom bottom', s3State, () => {
-      if (s4State.p <= 0.001) applyScene3Desktop(s3State.p);
-    });
+    makeScrubbedStateTrigger(s3Track, 'top top', 'bottom bottom', s3State, () => syncComposedScenes());
   } else if (s3Track && isMobile) {
     if (s3Heading) {
       const hObj = { p: 0 };
@@ -1612,30 +1716,18 @@ function setupScrollTriggers() {
   }
 
   // Scene 4: scrubbed 1.1s desktop dive-and-open or mobile sticky triad
-  if (s4Track && !isMobile) {
-    makeScrubbedStateTrigger(s4Track, 'top top', 'bottom bottom', s4State, () => {
-      if (s5State.p <= 0.001) applyScene4Desktop(s4State.p);
-    });
-  } else if (s4Track && isMobile) {
-    makeScrubbedStateTrigger(s4Track, 'top top', 'bottom bottom', s4State, () => {
-      if (s5State.p <= 0.001) applyScene4Mobile(s4State.p);
-    });
+  if (s4Track) {
+    makeScrubbedStateTrigger(s4Track, 'top top', 'bottom bottom', s4State, () => syncComposedScenes());
   }
 
   // Scene 5: scrubbed 1.1s unified sticky timeline
-  makeScrubbedStateTrigger(s5Track, 'top top', 'bottom bottom', s5State, () => {
-    applyScene5(s5State.p);
-  });
+  makeScrubbedStateTrigger(s5Track, 'top top', 'bottom bottom', s5State, () => syncComposedScenes());
 
   // Scene 6: scrubbed 1.1s rightward pan gathering 4 Noctiluca cells (desktop & mobile)
-  makeScrubbedStateTrigger(s6Track, 'top top', 'bottom bottom', s6State, () => {
-    applyScene67(s6State.p, s7State.p);
-  });
+  makeScrubbedStateTrigger(s6Track, 'top top', 'bottom bottom', s6State, () => syncComposedScenes());
 
   // Scene 7: scrubbed 1.1s Lightkeeper reveal & sustained plateau
-  makeScrubbedStateTrigger(s7Track, 'top top', 'bottom bottom', s7State, () => {
-    applyScene67(s6State.p, s7State.p);
-  });
+  makeScrubbedStateTrigger(s7Track, 'top top', 'bottom bottom', s7State, () => syncComposedScenes());
 
   window.ScrollTrigger.refresh();
 }
@@ -1724,6 +1816,12 @@ s2Lines.forEach((li, i) => {
 
 let sectionJumpVersion = 0;
 let sectionJumpRestoreBehavior = null;
+function cancelSectionJump() {
+  if (sectionJumpRestoreBehavior === null) return;
+  sectionJumpVersion++;
+  document.documentElement.style.scrollBehavior = sectionJumpRestoreBehavior;
+  sectionJumpRestoreBehavior = null;
+}
 function scrollToSection(id, addHistory = true) {
   const section = document.getElementById(id);
   if (!section) return;
@@ -1766,7 +1864,7 @@ document.querySelectorAll('a[href="#work"], a[href="#contact"], a[href="#hr-trac
 });
 
 const initialAnchor = window.location.hash.slice(1);
-if (initialAnchor === 'work' || initialAnchor === 'contact' || initialAnchor === 'hr-track') {
+if (!bootForceHero && (initialAnchor === 'work' || initialAnchor === 'contact' || initialAnchor === 'hr-track')) {
   scrollToSection(initialAnchor, false);
 }
 
@@ -1822,6 +1920,7 @@ function getContactEnterProgress() {
 function getDawnAmountNow(contactEnterVal) {
   if (previewCamHero) return 1;
   if (!(hasSent || previewDawn)) return 0;
+  if (isReduced || isStaticPoster) return 1;
   const formVis = smoothstep(0.32, 0.96, contactEnterVal);
   const riseEnv = dawnAnim.active
     ? smoothstep(0.14, 0.90, clamp(dawnAnim.elapsed / dawnAnim.dur, 0, 1))
@@ -1842,18 +1941,122 @@ function onScrollSyncHeaderAndTrack(hp, contactTop, contactEnter, dawnNow) {
     const wantDeep = deep && !contactMode && dawnNow <= 0.02 && !previewCamHero;
     const wantDawn = dawnNow > 0.15;
     const wantContact = (contactMode && !wantDawn) || (dawnNow > 0.02 && !wantDawn);
-    const wantScrolled = contactMode && contactTop < -12 && !wantDawn;
+    const hdrH = header.getBoundingClientRect().height || 58;
+    const s8IntroEl = document.getElementById('s8-intro');
+    const s8FormEl = document.getElementById('s8-form-col');
+    const contentTop = contactMode && !wantDawn
+      ? Math.min(
+          s8IntroEl ? s8IntroEl.getBoundingClientRect().top : contactTop,
+          s8FormEl ? s8FormEl.getBoundingClientRect().top : contactTop
+        )
+      : contactTop;
+    const wantScrolled = contactMode && !wantDawn && (contactTop < -Math.min(4, hdrH * 0.05) || contentTop < hdrH + 4);
     if (wantDeep !== lastHdrDeep) { header.classList.toggle('is-submerged', wantDeep); lastHdrDeep = wantDeep; }
     if (wantContact !== lastHdrContact) { header.classList.toggle('is-contact', wantContact); lastHdrContact = wantContact; }
     if (wantDawn !== lastHdrDawn) { header.classList.toggle('is-dawn', wantDawn); lastHdrDawn = wantDawn; }
     if (wantScrolled !== lastHdrScrolled) { header.classList.toggle('is-contact-scrolled', wantScrolled); lastHdrScrolled = wantScrolled; }
   }
 
-  const wantInView8 = Boolean(!isReduced && (previewCamHero || (contactTrack && contactTop <= window.innerHeight * 0.12 && !dawnAnim.active)));
+  const wantInView8 = Boolean(!isReduced && !isStaticPoster && (previewCamHero || (contactTrack && contactTop <= window.innerHeight * 0.12 && !dawnAnim.active)));
   if (wantInView8 !== lastBodyInView8) {
     document.body.classList.toggle('is-scene8-inview', wantInView8);
     lastBodyInView8 = wantInView8;
   }
+}
+
+function syncStaticPosterView() {
+  if (!isStaticPoster) return;
+  if (fbGlow) {
+    fbGlow.style.opacity = (isReduced || (window.scrollY || 0) > 30) ? '1' : '0';
+  }
+}
+
+function enterStaticPosterMode(reason = 'reduced') {
+  isStaticPoster = true;
+  stopLoop();
+  ocean = null;
+  particles = null;
+  clearTriggers();
+  lastHdrDeep = null;
+  lastHdrContact = null;
+  lastHdrDawn = null;
+  lastHdrScrolled = null;
+  lastBodyInView8 = null;
+
+  document.body.classList.add('is-poster-mode');
+  document.body.classList.toggle('is-reduced', isReduced);
+  if (reason !== 'reduced') document.body.classList.add('no-webgl');
+  document.body.classList.remove('has-particles', 'is-scene8-inview');
+
+  const fb = stage ? stage.querySelector('.hr-fallback') : null;
+  if (fb) fb.style.opacity = '1';
+
+  updateHeroScenes(0.5);
+  applyScene2State(0);
+  resetScene3Inline();
+  resetScene4Inline();
+  resetScene5Inline();
+  resetScene67Inline();
+  paintWorkFrames();
+  renderStaticCells();
+  syncStaticPosterView();
+  onScrollSync();
+}
+
+function resetToHeroState() {
+  if (window.location.hash && window.history?.replaceState) {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  }
+  document.documentElement.style.scrollBehavior = 'auto';
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+
+  onResetContact?.(false);
+  smoothedP = 0;
+  s2State.p = 0; smoothedS2 = 0;
+  s3State.p = 0; smoothedS3 = 0;
+  s4State.p = 0; smoothedS4 = 0;
+  s5State.p = 0; smoothedS5 = 0;
+  s6State.p = 0; smoothedS6 = 0;
+  s7State.p = 0; smoothedS7 = 0;
+  s3CellP.fill(0);
+  s3Awakened.fill(false);
+  s5AnnouncedComplete = false;
+  s6LastAnnounced = -1;
+  lastAppliedS6P = -1;
+  lastAppliedS7P = -1;
+  lastHdrDeep = null;
+  lastHdrContact = null;
+  lastHdrDawn = null;
+  lastHdrScrolled = null;
+  lastBodyInView8 = null;
+  particles?.resetTransient?.();
+
+  if (window.ScrollTrigger) {
+    if (typeof window.ScrollTrigger.clearScrollMemory === 'function') {
+      window.ScrollTrigger.clearScrollMemory('manual');
+    }
+    window.ScrollTrigger.refresh();
+  }
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  if (isReduced || isStaticPoster) {
+    syncStaticPosterView();
+  } else {
+    updateHeroScenes(0);
+    syncComposedScenes();
+  }
+  onScrollSync();
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  document.documentElement.style.scrollBehavior = '';
+  window.requestAnimationFrame(() => {
+    if (window.scrollY !== 0) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      if (!isReduced && !isStaticPoster) {
+        updateHeroScenes(0);
+        syncComposedScenes();
+      }
+      onScrollSync();
+    }
+  });
 }
 
 function onScrollSync() {
@@ -1866,27 +2069,21 @@ function onScrollSync() {
     }
   }
 
+  if (isStaticPoster) {
+    syncStaticPosterView();
+  }
+
   const hp = previewCamHero ? 0 : getHeroProgress();
   updateHeroScenes(hp);
 
-  if (!isReduced && !useGsapScrub) {
-    const exact2 = getScene2ProgressExact();
-    s2State.p = exact2;
-    applyScene2State(exact2);
-    if (!isMobile) {
-      const exact3 = getScene3ProgressExact();
-      const exact4 = getScene4ProgressExact();
-      s3State.p = exact3;
-      s4State.p = exact4;
-      if (exact4 <= 0.001) applyScene3Desktop(exact3);
-    } else {
-      s4State.p = getScene4ProgressExact();
-    }
+  if (!isReduced && !isStaticPoster && !useGsapScrub) {
+    s2State.p = getScene2ProgressExact();
+    s3State.p = getScene3ProgressExact();
+    s4State.p = getScene4ProgressExact();
     s5State.p = getScene5ProgressExact();
-    applyScene5(s5State.p);
     s6State.p = getScene6ProgressExact();
     s7State.p = getScene7ProgressExact();
-    applyScene67(s6State.p, s7State.p);
+    syncComposedScenes();
   }
 
   const contactTop = contactTrack ? contactTrack.getBoundingClientRect().top : window.innerHeight * 2;
@@ -1898,6 +2095,16 @@ function onScrollSync() {
 
 window.addEventListener('resize', handleResize, { passive: true });
 window.addEventListener('scroll', onScrollSync, { passive: true });
+window.addEventListener('pageshow', (ev) => {
+  if (isReloadOrHistoryRestore(Boolean(ev.persisted))) {
+    resetToHeroState();
+  }
+});
+window.addEventListener('load', () => {
+  if (bootForceHero || isReloadOrHistoryRestore(false)) {
+    resetToHeroState();
+  }
+}, { once: true });
 
 function stopLoop() {
   if (rafId) {
@@ -1907,7 +2114,7 @@ function stopLoop() {
 }
 
 function startLoop() {
-  if (rafId || document.hidden || isReduced) return;
+  if (rafId || document.hidden || isReduced || isStaticPoster) return;
   prevTime = performance.now();
   rafId = requestAnimationFrame(frame);
 }
@@ -1922,32 +2129,14 @@ reducedQuery.addEventListener('change', (e) => {
   smoothedP = getHeroProgress();
   document.body.classList.toggle('is-reduced', isReduced);
   if (isReduced) {
-    stopLoop();
-    clearTriggers();
-    document.body.classList.remove('has-particles');
-    document.body.classList.remove('is-scene8-inview');
-    updateHeroScenes(0.5);
-    applyScene2State(0);
-    resetScene3Inline();
-    resetScene4Inline();
-    resetScene5Inline();
-    resetScene67Inline();
-    paintWorkFrames();
-    renderStaticCells();
-    if (fbGlow) fbGlow.style.opacity = '1';
-    onScrollSync();
+    enterStaticPosterMode('reduced');
   } else {
-    document.body.classList.remove('no-webgl');
-    document.body.classList.toggle('has-particles', Boolean(particles));
-    updateHeroScenes(smoothedP);
-    setupScrollTriggers();
-    onScrollSync();
-    startLoop();
+    window.location.reload();
   }
 });
 
 function frame(now) {
-  if (document.hidden || isReduced) {
+  if (document.hidden || isReduced || isStaticPoster) {
     rafId = 0;
     return;
   }
@@ -2286,70 +2475,78 @@ function frame(now) {
 }
 
 function init() {
-  setupContactForm();
-  applyVariant(active);
-  document.body.classList.toggle('is-reduced', isReduced);
-  s8Cells.forEach((cell) => {
-    if (cell) cell.render({ dt: 0, time: 0, reduced: isReduced });
-  });
-  buildWorkGrid();
-  updateHeroScenes(smoothedP);
+  try {
+    setupContactForm();
+    applyVariant(active);
+    document.body.classList.toggle('is-reduced', isReduced);
+    s8Cells.forEach((cell) => {
+      if (cell) cell.render({ dt: 0, time: 0, reduced: isReduced });
+    });
+    buildWorkGrid();
+    updateHeroScenes(smoothedP);
 
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => requestAnimationFrame(() => {
-      paintWorkFrames();
-    }));
-  }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => requestAnimationFrame(() => {
+        paintWorkFrames();
+      }));
+    }
 
-  if (!isReduced) {
-    particles = createParticleLayer(particleCanvas, { isMobile });
-    if (particles) document.body.classList.add('has-particles');
-    try {
-      ocean = createHeroOcean(canvas, { isMobile, initialVariant: active });
-      const fb = stage.querySelector('.hr-fallback');
-      if (fb) fb.style.opacity = '0';
-      if (canvas) {
-        canvas.addEventListener('webglcontextlost', (ev) => {
-          ev.preventDefault();
-          ocean = null;
-          document.body.classList.add('no-webgl');
-          if (fb) fb.style.opacity = '1';
-          if (fbGlow) fbGlow.style.opacity = '1';
-          onScrollSync();
-        });
+    if (!isReduced) {
+      if (bootForceHero) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       }
-    } catch (err) {
-      document.body.classList.add('no-webgl');
-    }
-    handleResize();
-    setupScrollTriggers();
-    onScrollSync();
-    startTime = prevTime = performance.now();
-    startLoop();
-    if (ocean && typeof ocean.warmIdleSlice === 'function') {
-      const scheduleWarm = () => {
-        if (typeof window.requestIdleCallback === 'function') {
-          window.requestIdleCallback((deadline) => {
-            const budget = Math.min(3.2, Math.max(1.2, deadline.timeRemaining() - 0.5));
-            if (!ocean.warmIdleSlice(budget)) scheduleWarm();
-          }, { timeout: 600 });
-        } else {
-          window.setTimeout(() => {
-            if (!ocean.warmIdleSlice(3.0)) scheduleWarm();
-          }, 48);
+      try {
+        ocean = createHeroOcean(canvas, { isMobile, initialVariant: active });
+      } catch (err) {
+        ocean = null;
+      }
+
+      if (!ocean) {
+        enterStaticPosterMode('webgl-unavailable');
+      } else {
+        particles = createParticleLayer(particleCanvas, { isMobile });
+        if (particles) document.body.classList.add('has-particles');
+        const fb = stage ? stage.querySelector('.hr-fallback') : null;
+        if (fb) fb.style.opacity = '0';
+        if (canvas) {
+          canvas.addEventListener('webglcontextlost', (ev) => {
+            ev.preventDefault();
+            enterStaticPosterMode('webglcontextlost');
+          });
         }
-      };
-      scheduleWarm();
+        handleResize();
+        setupScrollTriggers();
+        if (bootForceHero) resetToHeroState();
+        else onScrollSync();
+        startTime = prevTime = performance.now();
+        startLoop();
+        if (ocean && typeof ocean.warmIdleSlice === 'function') {
+          const scheduleWarm = () => {
+            if (isStaticPoster) return;
+            if (typeof window.requestIdleCallback === 'function') {
+              window.requestIdleCallback((deadline) => {
+                if (isStaticPoster || !ocean) return;
+                const budget = Math.min(3.2, Math.max(1.2, deadline.timeRemaining() - 0.5));
+                if (!ocean.warmIdleSlice(budget)) scheduleWarm();
+              }, { timeout: 600 });
+            } else {
+              window.setTimeout(() => {
+                if (isStaticPoster || !ocean) return;
+                if (!ocean.warmIdleSlice(3.0)) scheduleWarm();
+              }, 48);
+            }
+          };
+          scheduleWarm();
+        }
+      }
+    } else {
+      enterStaticPosterMode('reduced');
     }
-  } else {
-    applyScene2State(0);
-    resetScene3Inline();
-    resetScene4Inline();
-    resetScene5Inline();
-    resetScene67Inline();
-    renderStaticCells();
-    if (fbGlow) fbGlow.style.opacity = '1';
-    onScrollSync();
+    window.__nlBootOk = true;
+  } catch (err) {
+    document.documentElement.classList.remove('js');
+    if (contactForm) contactForm.noValidate = false;
+    try { enterStaticPosterMode('init-error'); } catch {}
   }
 }
 
