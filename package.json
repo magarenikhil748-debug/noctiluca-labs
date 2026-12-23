@@ -2,12 +2,13 @@
   "name": "noctiluca-labs",
   "version": "0.1.0",
   "private": true,
-  "description": "Noctiluca Labs — bioluminescent scroll-journey agency website (Hero scroll prototype)",
+  "description": "Noctiluca Labs — Websites, systems and automation for small businesses",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
     "start:lan": "node server.mjs --lan",
-    "migrate": "node scripts/migrate.mjs"
+    "migrate": "node scripts/migrate.mjs",
+    "check": "node scripts/check-release.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2"

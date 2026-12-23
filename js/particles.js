@@ -218,6 +218,19 @@ export function createParticleLayer(canvas, { isMobile }) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  function resetTransient() {
+    spray.length = 0;
+    wake.length = 0;
+    trail.length = 0;
+    flecks.length = 0;
+    lkMaskCachedCut = -99;
+    for (let i = 0; i < sparkState.length; i++) {
+      sparkState[i].energy = 0;
+      sparkState[i].hover = 0;
+      sparkState[i].lastBurst = -99;
+    }
+  }
+
   function setCalmRects(rects) {
     calmRects = Array.isArray(rects) ? rects : [];
   }
@@ -1529,6 +1542,9 @@ export function createParticleLayer(canvas, { isMobile }) {
         }
         ctx.restore();
 
+        if (!s7Maker || artIn <= 0.01) {
+          lkMaskCachedCut = -99;
+        }
         if (lkReady && artAlpha > 0.01 && lkMaskCtx) {
           const needMaskRedraw = !(artIn >= 0.995 && lkMaskCachedCut >= 0.995) && Math.abs(artIn - lkMaskCachedCut) > 0.004;
           if (needMaskRedraw) {
@@ -1709,6 +1725,7 @@ export function createParticleLayer(canvas, { isMobile }) {
 
   return {
     resize,
+    resetTransient,
     setCalmRects,
     setSparkAnchor,
     flareSpark,
