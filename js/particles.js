@@ -10,8 +10,8 @@ import {
   sampleWaveHeight,
   smoothstep,
   surgeCoordinate
-} from './camera-math.js';
-import { LK_LANDMARKS, LK_POINTS } from './lightkeeper-points.js';
+} from './camera-math.js?v=7a1';
+import { LK_LANDMARKS, LK_POINTS } from './lightkeeper-points.js?v=7a1';
 
 export function createParticleLayer(canvas, { isMobile }) {
   const ctx = canvas.getContext('2d', { alpha: true });

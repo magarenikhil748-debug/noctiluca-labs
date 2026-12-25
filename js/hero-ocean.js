@@ -18,7 +18,7 @@ import {
   mat4LookAt,
   mat4Multiply,
   intersectOceanPlane
-} from './camera-math.js';
+} from './camera-math.js?v=7a1';
 
 const MAX_WAKE = 16;
 
