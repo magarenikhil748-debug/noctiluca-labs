@@ -19,20 +19,43 @@ function isReloadOrHistoryRestore(persisted = false) {
 
 const bootForceHero = isReloadOrHistoryRestore(false);
 if (bootForceHero) {
-  if (window.location.hash && window.history?.replaceState) {
-    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
-  }
-  document.documentElement.style.scrollBehavior = 'auto';
-  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  document.documentElement.style.scrollBehavior = '';
+  try {
+    if (window.location.hash && window.history?.replaceState) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+  } catch {}
+  try {
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.style.scrollBehavior = '';
+  } catch {}
 }
 
-import { HERO_VARIANTS, createHeroOcean } from './hero-ocean.js';
-import { createParticleLayer } from './particles.js';
-import { createNoctilucaCell } from './noctiluca-cell.js';
-import { WORK_PROJECTS } from './work-config.js';
-import { renderCellWindow } from './cell-window.js';
-import { clamp, lerp, projectWorldPoint, smoothstep } from './camera-math.js';
+import { HERO_VARIANTS, createHeroOcean } from './hero-ocean.js?v=7a1';
+import { createParticleLayer } from './particles.js?v=7a1';
+import { createNoctilucaCell } from './noctiluca-cell.js?v=7a1';
+import { WORK_PROJECTS } from './work-config.js?v=7a1';
+import { renderCellWindow } from './cell-window.js?v=7a1';
+import { clamp, lerp, projectWorldPoint, smoothstep } from './camera-math.js?v=7a1';
+
+function recordBootDiag(status, reason, detail = null) {
+  const safeDetail = detail ? String(detail).replace(/\s+/g, ' ').trim().slice(0, 200) : null;
+  const prev = window.__nlBoot && typeof window.__nlBoot === 'object' ? window.__nlBoot : {};
+  window.__nlBoot = {
+    version: prev.version || '7a1',
+    status,
+    reason,
+    detail: safeDetail,
+    moduleErrors: Array.isArray(prev.moduleErrors) ? prev.moduleErrors : []
+  };
+  if (typeof console !== 'undefined') {
+    if (status === 'init-error' || status === 'shader-compile-error' || status === 'webgl-context-lost') {
+      if (typeof console.error === 'function') console.error('[noctiluca-boot]', status, reason, safeDetail || '');
+    } else if (status === 'webgl-unavailable') {
+      if (typeof console.warn === 'function') console.warn('[noctiluca-boot]', status, reason, safeDetail || '');
+    }
+  }
+}
 
 // Shared scene motion remap: spreads active scene animation from ~8% to ~80%, leaving ~20% settled hold
 function remapSceneMotion(p, start = 0.08, end = 0.80) {
@@ -2495,14 +2518,23 @@ function init() {
       if (bootForceHero) {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       }
+      let oceanErr = null;
       try {
         ocean = createHeroOcean(canvas, { isMobile, initialVariant: active });
       } catch (err) {
         ocean = null;
+        oceanErr = err;
       }
 
       if (!ocean) {
-        enterStaticPosterMode('webgl-unavailable');
+        const msg = String(oceanErr?.message || '');
+        if (/shader error|link error/i.test(msg)) {
+          recordBootDiag('shader-compile-error', 'shader-compilation-failure', msg);
+          enterStaticPosterMode('shader-compile-error');
+        } else {
+          recordBootDiag('webgl-unavailable', 'webgl-unavailable', msg || 'WebGL context unavailable');
+          enterStaticPosterMode('webgl-unavailable');
+        }
       } else {
         particles = createParticleLayer(particleCanvas, { isMobile });
         if (particles) document.body.classList.add('has-particles');
@@ -2511,6 +2543,7 @@ function init() {
         if (canvas) {
           canvas.addEventListener('webglcontextlost', (ev) => {
             ev.preventDefault();
+            recordBootDiag('webgl-context-lost', 'webgl-context-lost', 'WebGL context lost');
             enterStaticPosterMode('webglcontextlost');
           });
         }
@@ -2538,12 +2571,15 @@ function init() {
           };
           scheduleWarm();
         }
+        recordBootDiag('ok', 'cinematic-initialized', null);
       }
     } else {
+      recordBootDiag('reduced-motion', 'prefers-reduced-motion', null);
       enterStaticPosterMode('reduced');
     }
     window.__nlBootOk = true;
   } catch (err) {
+    recordBootDiag('init-error', 'initialization-failure', err?.message || String(err));
     document.documentElement.classList.remove('js');
     if (contactForm) contactForm.noValidate = false;
     try { enterStaticPosterMode('init-error'); } catch {}
